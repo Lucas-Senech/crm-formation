@@ -65,6 +65,7 @@ export async function POST(
     const moduleTitre = inscription.sessions.modules?.titre || 'Formation'
     const moduleCode = inscription.sessions.modules?.code || ''
     const formationLabel = moduleCode ? `${moduleTitre} (${moduleCode})` : moduleTitre
+    const clientLabel = inscription.sessions.client || ''
     const formateurLabel = inscription.sessions.formateurs
       ? `${inscription.sessions.formateurs.prenom || ''} ${inscription.sessions.formateurs.nom || ''}`.trim()
       : '–'
@@ -83,6 +84,7 @@ export async function POST(
         formation: formationLabel,
         date_session: dateSessionLabel,
         lieu: lieuLabel,
+        client: clientLabel,
         formateur: formateurLabel,
         signaturePath,
         date_delivrance: dateDelivrance,

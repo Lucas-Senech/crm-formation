@@ -10,10 +10,11 @@ import fs from 'fs'
  */
 export const POSITIONS_ATTESTATION = {
   stagiaire: { x: 220, y: 200 },
-  formation: { x: 306, y: 343 },
-  date_session: { x: 128, y: 323 },
-  lieu: { x: 404, y: 323 },
-  formateur: { x: 269, y: 304 },
+  formation: { x: 203, y: 343 },
+  date_session: { x: 676, y: 343 },
+  lieu: { x: 324, y: 323 },
+  client: { x: 199, y: 304 },
+  formateur: { x: 526, y: 304 },
   signature: { x: 510, y: 28, width: 160, height: 70 },
   date_delivrance: { x: 600, y: 128 },
 } as const
@@ -71,6 +72,7 @@ export interface AttestationTemplateData {
   formation: string
   date_session: string
   lieu: string
+  client: string
   formateur: string
   /** Chemin absolu ou relatif (depuis process.cwd()) vers une image PNG de signature (optionnel) */
   signaturePath?: string
@@ -109,6 +111,7 @@ export async function fillAttestationTemplate(
 
   const stagiaireLabel = `${data.stagiairePrenom} ${data.stagiaireNom}`.trim()
   const lieuLabel = data.lieu || '–'
+  const clientLabel = data.client ? `pour le compte de ${data.client}` : ''
 
   page.drawText(stagiaireLabel, {
     x: POSITIONS_ATTESTATION.stagiaire.x,
@@ -134,30 +137,20 @@ export async function fillAttestationTemplate(
     size: FONT_SIZE_LATO,
     font: fontLato,
   })
+  if (clientLabel) {
+    page.drawText(clientLabel, {
+      x: POSITIONS_ATTESTATION.client.x,
+      y: POSITIONS_ATTESTATION.client.y,
+      size: FONT_SIZE_LATO,
+      font: fontLato,
+    })
+  }
   page.drawText(data.formateur, {
     x: POSITIONS_ATTESTATION.formateur.x,
     y: POSITIONS_ATTESTATION.formateur.y,
     size: FONT_SIZE_LATO,
     font: fontLato,
   })
-
-  if (data.signaturePath) {
-    const fullPath = path.isAbsolute(data.signaturePath)
-      ? data.signaturePath
-      : path.join(process.cwd(), data.signaturePath)
-    if (fs.existsSync(fullPath)) {
-      const pngBytes = fs.readFileSync(fullPath)
-      const signatureImage = await pdfDoc.embedPng(pngBytes)
-      const pos = POSITIONS_ATTESTATION.signature
-      const fitted = signatureImage.scaleToFit(pos.width, pos.height)
-      page.drawImage(signatureImage, {
-        x: pos.x,
-        y: pos.y,
-        width: fitted.width,
-        height: fitted.height,
-      })
-    }
-  }
 
   page.drawText(data.date_delivrance, {
     x: POSITIONS_ATTESTATION.date_delivrance.x,

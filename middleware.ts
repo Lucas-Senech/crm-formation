@@ -8,6 +8,7 @@ export function middleware(req: NextRequest) {
 
   // Routes publiques : accessibles sans être connecté
   const isPublicRoute =
+    pathname === '/' ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon') ||
