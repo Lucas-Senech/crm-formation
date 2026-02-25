@@ -14,7 +14,7 @@ export const POSITIONS_ATTESTATION = {
   date_session: { x: 676, y: 343 },
   lieu: { x: 324, y: 323 },
   client: { x: 199, y: 304 },
-  formateur: { x: 526, y: 304 },
+  formateur: { x: 515, y: 304 },
   signature: { x: 510, y: 28, width: 160, height: 70 },
   date_delivrance: { x: 600, y: 128 },
 } as const
