@@ -111,7 +111,7 @@ export async function fillAttestationTemplate(
 
   const stagiaireLabel = `${data.stagiairePrenom} ${data.stagiaireNom}`.trim()
   const lieuLabel = data.lieu || '–'
-  const clientLabel = data.client ? `pour le compte de ${data.client}` : ''
+  const clientLabel = data.client || ''
 
   page.drawText(stagiaireLabel, {
     x: POSITIONS_ATTESTATION.stagiaire.x,
