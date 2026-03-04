@@ -97,7 +97,8 @@ async function main() {
   const rempliBytes = await fillEmargementTemplate({
     formation: 'SSI (Sensibilisation Sécurité Incendie)',
     duree: '4 h',
-    client: 'Client Example - 1 rue du Formateur, 67000 Strasbourg',
+    client: 'Client Example',
+    adresse: '1 rue du Formateur, 67000 Strasbourg',
     date: '16/02/2025',
     nom_formateur: 'Cyrille Moneta',
     signaturePath: fs.existsSync(signaturePath) ? signaturePath : undefined,

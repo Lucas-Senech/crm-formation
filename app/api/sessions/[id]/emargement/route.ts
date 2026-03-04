@@ -57,9 +57,10 @@ export async function GET(
       // Remplissage automatique du template avec les données de la session
       const moduleTitre = session.modules?.titre || 'Formation'
       const moduleCode = session.modules?.code || ''
-      const formationLabel = moduleCode ? `${moduleTitre} (${moduleCode})` : moduleTitre
+      const formationLabel = moduleCode ? `${moduleTitre} (${moduleTitre})` : moduleTitre
       const dureeLabel = formatDuree(session.modules?.duree ?? null)
       const clientLabel = session.client || '–'
+      const adresseLabel = session.adresse || ''
       const dateLabel = format(new Date(session.date), 'dd/MM/yyyy', { locale: fr })
       const formateurLabel = session.formateurs
         ? `${session.formateurs.prenom || ''} ${session.formateurs.nom || ''}`.trim()
@@ -72,6 +73,7 @@ export async function GET(
         formation: formationLabel,
         duree: dureeLabel,
         client: clientLabel,
+        adresse: adresseLabel,
         date: dateLabel,
         nom_formateur: formateurLabel,
         signaturePath,

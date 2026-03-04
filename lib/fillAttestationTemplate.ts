@@ -9,17 +9,18 @@ import fs from 'fs'
  * Exporté pour le script scripts/debug_attestation_grille.ts
  */
 export const POSITIONS_ATTESTATION = {
-  stagiaire: { x: 220, y: 200 },
-  formation: { x: 203, y: 343 },
+  stagiaire: { x: 200, y: 200 },
+  formation: { x: 205, y: 342 },
   date_session: { x: 676, y: 343 },
   lieu: { x: 324, y: 323 },
-  client: { x: 199, y: 304 },
+  client: { x: 199, y: 303 },
   formateur: { x: 515, y: 304 },
   signature: { x: 510, y: 28, width: 160, height: 70 },
   date_delivrance: { x: 600, y: 128 },
 } as const
 
 const FONT_SIZE_LATO = 13
+const FONT_SIZE_FORMATEUR = FONT_SIZE_LATO - 1
 const FONT_SIZE_STAGIAIRE = 76
 
 const fontPath = (name: string) => [
@@ -148,7 +149,7 @@ export async function fillAttestationTemplate(
   page.drawText(data.formateur, {
     x: POSITIONS_ATTESTATION.formateur.x,
     y: POSITIONS_ATTESTATION.formateur.y,
-    size: FONT_SIZE_LATO,
+    size: FONT_SIZE_FORMATEUR,
     font: fontLato,
   })
 

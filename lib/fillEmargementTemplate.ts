@@ -12,6 +12,7 @@ export const POSITIONS_EMARGEMENT = {
   formation: { x: 70, y: 748 },
   duree: { x: 50, y: 729 },
   client: { x: 50, y: 709 },
+  adresse: { x: 63, y: 690 },
   date: { x: 80, y: 594 },
   nom_formateur: { x: 140, y: 32 },
   signature: { x: 440, y: 1, width: 140, height: 55 },
@@ -31,6 +32,7 @@ export interface EmargementData {
   formation: string
   duree: string
   client: string
+  adresse?: string
   date: string
   nom_formateur: string
   /** Chemin absolu ou relatif vers une image PNG de signature du formateur (optionnel) */
@@ -79,6 +81,14 @@ export async function fillEmargementTemplate(data: EmargementData): Promise<Uint
     size: FONT_SIZE,
     font,
   })
+  if (data.adresse) {
+    page.drawText(data.adresse, {
+      x: POSITIONS.adresse.x,
+      y: POSITIONS.adresse.y,
+      size: FONT_SIZE,
+      font,
+    })
+  }
   page.drawText(data.date, {
     x: POSITIONS.date.x,
     y: POSITIONS.date.y,

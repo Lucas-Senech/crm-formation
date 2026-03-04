@@ -67,7 +67,7 @@ export async function POST(
     const formationLabel = moduleCode ? `${moduleTitre} (${moduleCode})` : moduleTitre
     const clientLabel = inscription.sessions.client || ''
     const formateurLabel = inscription.sessions.formateurs
-      ? `${inscription.sessions.formateurs.prenom || ''} ${inscription.sessions.formateurs.nom || ''}`.trim()
+      ? `${inscription.sessions.formateurs.prenom || ''} ${(inscription.sessions.formateurs.nom || '').toUpperCase()}`.trim()
       : '–'
 
     const templatePath = path.join(process.cwd(), 'public', 'attestation_template.pdf')
