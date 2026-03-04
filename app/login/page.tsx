@@ -38,8 +38,9 @@ export default function LoginPage() {
       const isSecure = typeof window !== 'undefined' && window.location?.protocol === 'https:'
       document.cookie = `crm_auth=1; path=/; max-age=${60 * 60 * 8}; SameSite=Lax${isSecure ? '; Secure' : ''}` // 8h
 
-      // Redirection vers le dashboard
-      router.push('/dashboard')
+      // Redirection vers le dashboard avec rechargement complet
+      // (pour que le middleware voie immédiatement le cookie)
+      window.location.href = '/dashboard'
     } catch (err: any) {
       setError(err.message || 'Erreur lors de la connexion.')
     } finally {
