@@ -441,11 +441,16 @@ export default function SessionDetailPage() {
     if (!session) return
 
     try {
+      const payload = { ...formData }
+      if (payload.date) {
+        payload.date = new Date(payload.date).toISOString()
+      }
+
       const currentSessionId = session.id || (Array.isArray(params.id) ? params.id[0] : (params.id as string))
       const res = await fetch(`/api/sessions/${currentSessionId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       })
 
       if (!res.ok) {
@@ -678,7 +683,12 @@ export default function SessionDetailPage() {
           <div>
             <h3 className="text-sm font-medium text-text-secondary mb-2">Dates</h3>
             <p className="text-text-primary">
-              {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
+              {(() => {
+                const d = new Date(session.date)
+                const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
+                const heurePart = format(d, 'HH:mm', { locale: fr })
+                return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
+              })()}
             </p>
           </div>
           <div>
@@ -1097,7 +1107,7 @@ export default function SessionDetailPage() {
           <SessionForm
             initialData={{
               module_id: session.module_id || session.modules?.id || '',
-              date: session.date ? new Date(session.date).toISOString().slice(0, 16) : '',
+              date: session.date ? format(new Date(session.date), "yyyy-MM-dd'T'HH:mm") : '',
               client: session.client || '',
               adresse: session.adresse || '',
               formateur_id: session.formateur_id || session.formateurs?.id || '',

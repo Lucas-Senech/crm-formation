@@ -99,10 +99,15 @@ export default function SessionsPage() {
         : '/api/sessions'
       const method = editingSession ? 'PUT' : 'POST'
 
+      const payload = { ...formData }
+      if (payload.date) {
+        payload.date = new Date(payload.date).toISOString()
+      }
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       })
 
       if (!res.ok) {
@@ -223,7 +228,12 @@ export default function SessionsPage() {
                 {/* Infos principales */}
                 <div className="space-y-1 text-sm text-text-secondary">
                   <p>
-                    {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
+                    {(() => {
+                      const d = new Date(session.date)
+                      const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
+                      const heurePart = format(d, 'HH:mm', { locale: fr })
+                      return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
+                    })()}
                   </p>
                   <p>Client: {session.client}</p>
                   <p>Adresse: {session.adresse}</p>

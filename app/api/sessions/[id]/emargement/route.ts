@@ -62,12 +62,18 @@ export async function GET(
       const clientLabel = session.client || '–'
       const adresseLabel = session.adresse || ''
 
-      // Éviter les décalages de fuseau : on formate la date avec Date,
-      // mais on lit l'heure brute telle qu'elle est stockée dans la chaîne.
-      const rawDate = String(session.date)
-      const dateObj = new Date(rawDate)
-      const dateLabel = format(dateObj, 'dd/MM/yyyy', { locale: fr })
-      const heureLabel = rawDate.length >= 16 ? rawDate.slice(11, 16) : format(dateObj, 'HH:mm', { locale: fr })
+      const dateObj = new Date(session.date)
+      const dateLabel = new Intl.DateTimeFormat('fr-FR', {
+        timeZone: 'Europe/Paris',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).format(dateObj)
+      const heureLabel = new Intl.DateTimeFormat('fr-FR', {
+        timeZone: 'Europe/Paris',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(dateObj)
       const formateurLabel = session.formateurs
         ? `${session.formateurs.prenom || ''} ${(session.formateurs.nom || '').toUpperCase()}`.trim()
         : '–'

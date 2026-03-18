@@ -281,7 +281,12 @@ export default function ModuleDetailPage() {
                   <div className="flex-1">
                     {session.date && (
                       <p className="text-sm text-text-secondary mb-1">
-                        📅 {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
+                        📅 {(() => {
+                          const d = new Date(session.date)
+                          const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
+                          const heurePart = format(d, 'HH:mm', { locale: fr })
+                          return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
+                        })()}
                       </p>
                     )}
                     {session.client && (

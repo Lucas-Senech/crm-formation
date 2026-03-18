@@ -285,7 +285,12 @@ export default function DashboardPage() {
                           : 'Session sans module'}
                       </p>
                       <p className="text-sm text-text-secondary">
-                        {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
+                        {(() => {
+                          const d = new Date(session.date)
+                          const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
+                          const heurePart = format(d, 'HH:mm', { locale: fr })
+                          return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
+                        })()}
                       </p>
                       <p className="text-sm text-text-secondary">Client: {session.client}</p>
                       <p className="text-sm text-text-secondary">Adresse: {session.adresse}</p>
