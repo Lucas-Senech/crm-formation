@@ -102,7 +102,7 @@ async function main() {
     date_session: '16/02/2025',
     lieu: 'Client Example - 1 rue du Formateur, 67000 Strasbourg',
     client: 'Entreprise Example SA',
-    formateur: 'Cyrille Moneta',
+    formateur: 'MONETA Cyrille',
     signaturePath: fs.existsSync(signaturePath) ? signaturePath : undefined,
     date_delivrance: '16/02/2025',
   })

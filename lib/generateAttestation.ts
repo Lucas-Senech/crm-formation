@@ -41,7 +41,7 @@ export function generateAttestationPDF(data: AttestationData): jsPDF {
   y += 15
   
   doc.setFont('helvetica', 'bold')
-  doc.text(`${data.stagiairePrenom} ${data.stagiaireNom}`, 20, y)
+  doc.text(`${(data.stagiaireNom || '').toUpperCase()} ${data.stagiairePrenom || ''}`.trim(), 20, y)
   y += 10
   
   doc.setFont('helvetica', 'normal')

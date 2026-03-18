@@ -75,7 +75,7 @@ export async function GET(
         minute: '2-digit',
       }).format(dateObj)
       const formateurLabel = session.formateurs
-        ? `${session.formateurs.prenom || ''} ${(session.formateurs.nom || '').toUpperCase()}`.trim()
+        ? `${(session.formateurs.nom || '').toUpperCase()} ${session.formateurs.prenom || ''}`.trim()
         : '–'
 
       const formateur = session.formateurs as { id: string; nom: string; prenom: string } | undefined

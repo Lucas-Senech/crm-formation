@@ -391,13 +391,16 @@ export default function SessionDetailPage() {
 
     try {
       const currentSessionId = Array.isArray(params.id) ? params.id[0] : (params.id as string)
-      await fetch(`/api/sessions/${currentSessionId}/presences`, {
+      const res = await fetch(`/api/sessions/${currentSessionId}/presences`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           presences: [{ inscription_id: inscriptionId, present }],
         }),
       })
+      if (!res.ok) {
+        setPresences(prev => ({ ...prev, [inscriptionId]: !present }))
+      }
     } catch (error) {
       console.error('Erreur mise à jour présence:', error)
       setPresences(prev => ({ ...prev, [inscriptionId]: !present }))
@@ -1043,7 +1046,7 @@ export default function SessionDetailPage() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {!inscription.attestation_delivree ? (
-                      inscription.presence_confirmee ? (
+                      (presences[inscription.id] ?? inscription.presence_confirmee) ? (
                         <Button
                           variant="outline"
                           className="text-xs shrink-0"

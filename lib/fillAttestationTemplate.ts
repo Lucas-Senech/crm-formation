@@ -9,19 +9,19 @@ import fs from 'fs'
  * Exporté pour le script scripts/debug_attestation_grille.ts
  */
 export const POSITIONS_ATTESTATION = {
-  stagiaire: { x: 200, y: 200 },
-  formation: { x: 205, y: 342 },
-  date_session: { x: 676, y: 343 },
-  lieu: { x: 324, y: 323 },
-  client: { x: 199, y: 303 },
-  formateur: { x: 515, y: 304 },
+  stagiaire: { x: 110, y: 200 },
+  formation: { x: 205, y: 343 },
+  date_session: { x: 153, y: 323 },
+  lieu: { x: 324, y: 304 },
+  client: { x: 199, y: 284 },
+  formateur: { x: 318, y: 264 },
   signature: { x: 510, y: 28, width: 160, height: 70 },
   date_delivrance: { x: 600, y: 128 },
 } as const
 
 const FONT_SIZE_LATO = 13
 const FONT_SIZE_FORMATEUR = FONT_SIZE_LATO - 1
-const FONT_SIZE_STAGIAIRE = 76
+const FONT_SIZE_STAGIAIRE = 43
 
 const fontPath = (name: string) => [
   path.join(process.cwd(), 'scripts', 'fonts', name),
@@ -61,11 +61,7 @@ export function getSignaturePathForFormateur(formateur: {
 }
 
 const LATO_BOLD_PATHS = fontPath('Lato-Bold.ttf')
-const PINYON_SCRIPT_PATHS = [
-  ...fontPath('PinyonScript-Regular.ttf'),
-  ...fontPath('PinyionScript-Regular.ttf'),
-  ...fontPath('PinyionScript-Régular.ttf'),
-]
+const PLAYFAIR_PATHS = fontPath('PlayfairDisplay-VariableFont_wght.ttf')
 
 export interface AttestationTemplateData {
   stagiaireNom: string
@@ -103,14 +99,15 @@ export async function fillAttestationTemplate(
     ? await pdfDoc.embedFont(fs.readFileSync(latoPath))
     : await pdfDoc.embedFont(StandardFonts.HelveticaBold)
 
-  const pinyonPath = PINYON_SCRIPT_PATHS.find((p) => fs.existsSync(p))
-  const fontStagiaire = pinyonPath
-    ? await pdfDoc.embedFont(fs.readFileSync(pinyonPath))
-    : await pdfDoc.embedFont(StandardFonts.Helvetica)
+  // Police stagiaire : Playfair Display (scripts/fonts/ ou public/fonts/)
+  const stagiaireFontPath = PLAYFAIR_PATHS.find((p) => fs.existsSync(p))
+  const fontStagiaire = stagiaireFontPath
+    ? await pdfDoc.embedFont(fs.readFileSync(stagiaireFontPath))
+    : fontLato
 
   const page = pdfDoc.getPage(0)
 
-  const stagiaireLabel = `${data.stagiairePrenom} ${data.stagiaireNom}`.trim()
+  const stagiaireLabel = `${(data.stagiaireNom || '').toUpperCase()} ${data.stagiairePrenom || ''}`.trim()
   const lieuLabel = data.lieu || '–'
   const clientLabel = data.client || ''
 
