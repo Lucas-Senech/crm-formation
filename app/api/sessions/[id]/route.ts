@@ -94,6 +94,15 @@ export async function PUT(
       )
     }
 
+    // Récupérer l'ancienne version pour savoir si on doit invalider les attestations existantes
+    const { data: oldSession, error: oldError } = await supabaseAdmin
+      .from('sessions')
+      .select('id, module_id, date, client, adresse, formateur_id')
+      .eq('id', sessionId)
+      .single()
+
+    if (oldError) throw oldError
+
     const { data, error } = await supabaseAdmin
       .from('sessions')
       .update({
@@ -121,6 +130,26 @@ export async function PUT(
       .single()
 
     if (error) throw error
+
+    // Si les infos de session ont changé, invalider les attestations existantes (elles sont stockées en PDF)
+    const newFormateurId = formateur_id || null
+    const shouldInvalidate =
+      oldSession.module_id !== module_id ||
+      oldSession.date !== date ||
+      oldSession.client !== client ||
+      oldSession.adresse !== adresse ||
+      oldSession.formateur_id !== newFormateurId
+
+    if (shouldInvalidate) {
+      await supabaseAdmin
+        .from('inscriptions')
+        .update({
+          attestation_delivree: false,
+          attestation_url: null,
+          date_attestation: null,
+        })
+        .eq('session_id', sessionId)
+    }
 
     return NextResponse.json({ session: data })
   } catch (error) {

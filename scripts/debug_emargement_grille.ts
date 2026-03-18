@@ -100,7 +100,8 @@ async function main() {
     client: 'Client Example',
     adresse: '1 rue du Formateur, 67000 Strasbourg',
     date: '16/02/2025',
-    nom_formateur: 'Cyrille Moneta',
+    heure: '09:00',
+    nom_formateur: 'Cyrille MONETA',
     signaturePath: fs.existsSync(signaturePath) ? signaturePath : undefined,
   })
   fs.writeFileSync(OUT_REMPLI, Buffer.from(rempliBytes))

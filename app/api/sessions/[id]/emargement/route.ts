@@ -61,9 +61,11 @@ export async function GET(
       const dureeLabel = formatDuree(session.modules?.duree ?? null)
       const clientLabel = session.client || '–'
       const adresseLabel = session.adresse || ''
-      const dateLabel = format(new Date(session.date), 'dd/MM/yyyy', { locale: fr })
+      const dateObj = new Date(session.date)
+      const dateLabel = format(dateObj, 'dd/MM/yyyy', { locale: fr })
+      const heureLabel = format(dateObj, 'HH:mm', { locale: fr })
       const formateurLabel = session.formateurs
-        ? `${session.formateurs.prenom || ''} ${session.formateurs.nom || ''}`.trim()
+        ? `${session.formateurs.prenom || ''} ${(session.formateurs.nom || '').toUpperCase()}`.trim()
         : '–'
 
       const formateur = session.formateurs as { id: string; nom: string; prenom: string } | undefined
@@ -75,6 +77,7 @@ export async function GET(
         client: clientLabel,
         adresse: adresseLabel,
         date: dateLabel,
+        heure: heureLabel,
         nom_formateur: formateurLabel,
         signaturePath,
       })
