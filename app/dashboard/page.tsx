@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import { usePathname } from 'next/navigation'
 import { Users, BookOpen, Calendar, UserCheck, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react'
 import StatCard from '@/components/StatCard'
 import Button from '@/components/Button'
@@ -24,6 +25,8 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
+  const pathname = usePathname()
+  const prevPathRef = useRef<string | null>(null)
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -96,6 +99,14 @@ export default function DashboardPage() {
   useEffect(() => {
     loadDashboard()
   }, [loadDashboard])
+
+  // Recharger quand on revient sur le dashboard (navigation depuis sessions, etc.)
+  useEffect(() => {
+    if (pathname === '/dashboard' && prevPathRef.current !== '/dashboard') {
+      loadDashboard(true)
+    }
+    prevPathRef.current = pathname
+  }, [pathname, loadDashboard])
 
   // Recharger quand la page redevient visible
   useEffect(() => {
