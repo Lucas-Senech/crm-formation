@@ -6,6 +6,10 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'CRM Formation - Ringenwald Incendie',
   description: 'Gestion de formations pour Ringenwald Incendie',
+  icons: {
+    icon: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
 }
 
 export default function RootLayout({

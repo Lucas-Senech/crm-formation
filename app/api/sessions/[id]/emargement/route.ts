@@ -61,9 +61,13 @@ export async function GET(
       const dureeLabel = formatDuree(session.modules?.duree ?? null)
       const clientLabel = session.client || '–'
       const adresseLabel = session.adresse || ''
-      const dateObj = new Date(session.date)
+
+      // Éviter les décalages de fuseau : on formate la date avec Date,
+      // mais on lit l'heure brute telle qu'elle est stockée dans la chaîne.
+      const rawDate = String(session.date)
+      const dateObj = new Date(rawDate)
       const dateLabel = format(dateObj, 'dd/MM/yyyy', { locale: fr })
-      const heureLabel = format(dateObj, 'HH:mm', { locale: fr })
+      const heureLabel = rawDate.length >= 16 ? rawDate.slice(11, 16) : format(dateObj, 'HH:mm', { locale: fr })
       const formateurLabel = session.formateurs
         ? `${session.formateurs.prenom || ''} ${(session.formateurs.nom || '').toUpperCase()}`.trim()
         : '–'
