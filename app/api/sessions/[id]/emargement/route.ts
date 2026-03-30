@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { generateEmargementPDF } from '@/lib/generateAttestation'
-import { fillEmargementTemplate, formatDuree } from '@/lib/fillEmargementTemplate'
+import {
+  fillEmargementTemplate,
+  formatDuree,
+  formatEmargementHeurePlage,
+} from '@/lib/fillEmargementTemplate'
 import { getSignaturePathForFormateur } from '@/lib/fillAttestationTemplate'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -57,7 +61,7 @@ export async function GET(
       // Remplissage automatique du template avec les données de la session
       const moduleTitre = session.modules?.titre || 'Formation'
       const moduleCode = session.modules?.code || ''
-      const formationLabel = moduleCode ? `${moduleTitre} (${moduleTitre})` : moduleTitre
+      const formationLabel = moduleCode ? `${moduleTitre} (${moduleCode})` : moduleTitre
       const dureeLabel = formatDuree(session.modules?.duree ?? null)
       const clientLabel = session.client || '–'
       const adresseLabel = session.adresse || ''
@@ -69,11 +73,7 @@ export async function GET(
         month: '2-digit',
         year: 'numeric',
       }).format(dateObj)
-      const heureLabel = new Intl.DateTimeFormat('fr-FR', {
-        timeZone: 'Europe/Paris',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(dateObj)
+      const heureLabel = formatEmargementHeurePlage(dateObj, session.modules?.duree ?? null)
       const formateurLabel = session.formateurs
         ? `${(session.formateurs.nom || '').toUpperCase()} ${session.formateurs.prenom || ''}`.trim()
         : '–'
@@ -109,13 +109,15 @@ export async function GET(
       present: inscription.presence_confirmee || false,
     }))
 
+    const dateSession = new Date(session.date)
     const pdf = generateEmargementPDF(
       {
         moduleTitre: session.modules?.titre || 'Formation',
         moduleCode: session.modules?.code || '',
-        dateDebut: format(new Date(session.date), 'dd/MM/yyyy', { locale: fr }),
-        dateFin: format(new Date(session.date), 'dd/MM/yyyy', { locale: fr }),
+        dateDebut: format(dateSession, 'dd/MM/yyyy', { locale: fr }),
+        dateFin: format(dateSession, 'dd/MM/yyyy', { locale: fr }),
         lieu: `${session.client || ''} - ${session.adresse || ''}`.trim(),
+        heurePlage: formatEmargementHeurePlage(dateSession, session.modules?.duree ?? null),
       },
       stagiaires
     )

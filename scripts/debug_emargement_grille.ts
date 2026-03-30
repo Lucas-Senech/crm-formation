@@ -100,7 +100,7 @@ async function main() {
     client: 'Client Example',
     adresse: '1 rue du Formateur, 67000 Strasbourg',
     date: '16/02/2025',
-    heure: '09:00',
+    heure: '09:00 – 13:00',
     nom_formateur: 'Cyrille MONETA',
     signaturePath: fs.existsSync(signaturePath) ? signaturePath : undefined,
   })

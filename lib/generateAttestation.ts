@@ -83,6 +83,8 @@ export function generateEmargementPDF(
     dateDebut: string
     dateFin: string
     lieu: string
+    /** Début – fin (ex. 09:00 – 13:00), calculé à partir de la durée du module */
+    heurePlage?: string
   },
   stagiaires: Array<{
     nom: string
@@ -107,9 +109,14 @@ export function generateEmargementPDF(
   doc.text(`Formation : ${sessionData.moduleTitre} (${sessionData.moduleCode})`, 20, 45)
   doc.text(`Dates : ${sessionData.dateDebut} au ${sessionData.dateFin}`, 20, 52)
   doc.text(`Lieu : ${sessionData.lieu}`, 20, 59)
+  let infoY = 59
+  if (sessionData.heurePlage) {
+    infoY += 7
+    doc.text(`Heure : ${sessionData.heurePlage}`, 20, infoY)
+  }
   
   // Tableau
-  const startY = 70
+  const startY = infoY + 11
   const colWidths = [80, 80, 30]
   const headers = ['Nom et Prénom', 'Entreprise', 'Signature']
   

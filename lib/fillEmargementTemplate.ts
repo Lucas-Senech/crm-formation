@@ -142,3 +142,26 @@ export function formatDuree(dureeMinutes: number | null | undefined): string {
   if (dureeMinutes >= 60) return `${(dureeMinutes / 60).toFixed(1)} h`
   return `${dureeMinutes} min`
 }
+
+const PARIS_TZ = 'Europe/Paris'
+
+/**
+ * Heure de début et de fin de séance (fuseau Europe/Paris) : début + durée prévue du module (minutes).
+ * Sans durée valide, seule l'heure de début est renvoyée.
+ */
+export function formatEmargementHeurePlage(
+  dateSession: Date,
+  dureeMinutes: number | null | undefined
+): string {
+  const heureFmt = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: PARIS_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  const debut = heureFmt.format(dateSession)
+  if (dureeMinutes == null || dureeMinutes <= 0) {
+    return debut
+  }
+  const fin = new Date(dateSession.getTime() + dureeMinutes * 60_000)
+  return `${debut} – ${heureFmt.format(fin)}`
+}

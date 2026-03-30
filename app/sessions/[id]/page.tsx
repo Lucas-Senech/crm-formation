@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Edit, Trash2, Download, Search, UserPlus, X, UserMinus, FileSpreadsheet } from 'lucide-react'
+import { ArrowLeft, Edit, Trash2, Download, Search, UserPlus, X, UserMinus, FileSpreadsheet, FolderOpen } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
@@ -41,6 +41,7 @@ interface Session {
     statut: string
     presence_confirmee: boolean
     attestation_delivree: boolean
+    attestation_url?: string | null
     stagiaires?: {
       nom: string
       prenom: string
@@ -581,7 +582,8 @@ export default function SessionDetailPage() {
 
     const ok = await confirm({
       title: 'Clôturer la formation',
-      message: 'Confirmer la clôture de cette formation ? Le statut passera à "terminée".',
+      message:
+        'Confirmer la clôture ? Le statut passera à « terminée ». Si toutes les attestations des présents sont générées, le dossier PDF complet sera proposé au téléchargement.',
       confirmLabel: 'Clôturer',
       danger: false,
     })
@@ -612,8 +614,56 @@ export default function SessionDetailPage() {
         return
       }
 
-      await loadSession(currentSessionId)
+      const updatedSession = await loadSession(currentSessionId)
       showToast('Session terminée avec succès.', 'success')
+
+      const list = (updatedSession?.inscriptions || []) as Array<{
+        presence_confirmee?: boolean
+        attestation_delivree?: boolean
+        attestation_url?: string | null
+      }>
+      const presents = list.filter((i) => i.presence_confirmee)
+      const allPresentsHaveAttestation =
+        presents.length > 0 &&
+        presents.every((i) => i.attestation_delivree && i.attestation_url)
+      const hasAnyAttestation = list.some((i) => i.attestation_delivree && i.attestation_url)
+
+      if (allPresentsHaveAttestation && hasAnyAttestation) {
+        try {
+          const dossierRes = await fetch(
+            `/api/sessions/${currentSessionId}/dossier-attestations`,
+            { credentials: 'include', cache: 'no-store' }
+          )
+          if (dossierRes.ok) {
+            const blob = await dossierRes.blob()
+            const cd = dossierRes.headers.get('Content-Disposition')
+            let filename = 'dossier-attestations.pdf'
+            if (cd) {
+              const m = cd.match(/filename="([^"]+)"/)
+              if (m?.[1]) filename = m[1]
+            }
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = filename
+            document.body.appendChild(a)
+            a.click()
+            a.remove()
+            URL.revokeObjectURL(url)
+            showToast('Dossier PDF téléchargé.', 'success')
+          } else {
+            const j = (await dossierRes.json().catch(() => ({}))) as { error?: string }
+            showToast(j.error || 'Impossible de générer le dossier PDF.', 'error')
+          }
+        } catch {
+          showToast('Erreur lors du téléchargement du dossier PDF.', 'error')
+        }
+      } else if (hasAnyAttestation) {
+        showToast(
+          'Téléchargez le dossier PDF depuis « Dossier attestations » si besoin.',
+          'info'
+        )
+      }
     } catch (error) {
       console.error('Erreur clôture session:', error)
       showToast('Erreur lors de la clôture de la session', 'error')
@@ -649,6 +699,12 @@ export default function SessionDetailPage() {
           </Button>
         </Link>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <Link href={`/sessions/${session.id}/dossier-attestations`} className="w-full sm:w-auto">
+            <Button variant="outline" className="w-full sm:w-auto">
+              <FolderOpen size={18} className="mr-2 text-accent" />
+              Dossier attestations
+            </Button>
+          </Link>
           <Button
             variant="outline"
             onClick={handleGenerateEmargement}
