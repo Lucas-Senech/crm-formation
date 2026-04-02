@@ -9,9 +9,12 @@ import fs from 'fs'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
+    const resolvedParams = await Promise.resolve(params)
+    const inscriptionId = resolvedParams.id
+
     // Récupérer l'inscription avec toutes les données nécessaires
     const { data: inscription, error: inscriptionError } = await supabaseAdmin
       .from('inscriptions')
@@ -37,13 +40,21 @@ export async function POST(
           )
         )
       `)
-      .eq('id', params.id)
+      .eq('id', inscriptionId)
       .single()
 
     if (inscriptionError || !inscription) {
       return NextResponse.json(
         { error: 'Inscription non trouvée' },
         { status: 404 }
+      )
+    }
+
+    const stagiaire = inscription.stagiaires as { nom: string | null; prenom: string | null } | null
+    if (!stagiaire) {
+      return NextResponse.json(
+        { error: 'Données du stagiaire introuvables pour cette inscription' },
+        { status: 400 }
       )
     }
 
@@ -55,12 +66,19 @@ export async function POST(
       )
     }
 
+    const stagiaireNom = String(stagiaire.nom ?? '').trim()
+    const stagiairePrenom = String(stagiaire.prenom ?? '').trim()
+    if (!stagiaireNom && !stagiairePrenom) {
+      return NextResponse.json(
+        { error: 'Nom du stagiaire manquant' },
+        { status: 400 }
+      )
+    }
+
     // Préparer les données pour l'attestation
     const sessionDate = new Date(inscription.sessions.date)
-    const dateDebut = format(sessionDate, 'dd/MM/yyyy', { locale: fr })
-    const dateFin = format(sessionDate, 'dd/MM/yyyy', { locale: fr })
     const dateDelivrance = format(new Date(), 'dd/MM/yyyy', { locale: fr })
-    const dateSessionLabel = dateDebut
+    const dateSessionLabel = format(sessionDate, 'dd/MM/yyyy', { locale: fr })
     const lieuLabel = (inscription.sessions.adresse || '').trim() || 'Non spécifié'
     const moduleTitre = inscription.sessions.modules?.titre || 'Formation'
     const moduleCode = inscription.sessions.modules?.code || ''
@@ -70,39 +88,19 @@ export async function POST(
       ? `${(inscription.sessions.formateurs.nom || '').toUpperCase()} ${inscription.sessions.formateurs.prenom || ''}`.trim()
       : '–'
 
-    const templatePath = path.join(process.cwd(), 'public', 'attestation_template.pdf')
-    const useTemplate = fs.existsSync(templatePath)
+    let dateFinValidite: string | undefined
+    if (inscription.date_fin_validite) {
+      dateFinValidite = format(new Date(inscription.date_fin_validite), 'dd/MM/yyyy', { locale: fr })
+    } else if (inscription.sessions.modules?.duree_validite) {
+      const validiteDate = new Date()
+      validiteDate.setMonth(validiteDate.getMonth() + inscription.sessions.modules.duree_validite)
+      dateFinValidite = format(validiteDate, 'dd/MM/yyyy', { locale: fr })
+    }
 
-    let buffer: Buffer
-
-    if (useTemplate) {
-      const formateur = inscription.sessions.formateurs as { id: string; nom: string; prenom: string } | undefined
-      const signaturePath = formateur ? getSignaturePathForFormateur(formateur) : undefined
-      const pdfBytes = await fillAttestationTemplate({
-        stagiaireNom: inscription.stagiaires.nom,
-        stagiairePrenom: inscription.stagiaires.prenom,
-        formation: formationLabel,
-        date_session: dateSessionLabel,
-        lieu: lieuLabel,
-        client: clientLabel,
-        formateur: formateurLabel,
-        signaturePath,
-        date_delivrance: dateDelivrance,
-      })
-      buffer = Buffer.from(pdfBytes)
-    } else {
-      let dateFinValidite: string | undefined
-      if (inscription.date_fin_validite) {
-        dateFinValidite = format(new Date(inscription.date_fin_validite), 'dd/MM/yyyy', { locale: fr })
-      } else if (inscription.sessions.modules?.duree_validite) {
-        const validiteDate = new Date()
-        validiteDate.setMonth(validiteDate.getMonth() + inscription.sessions.modules.duree_validite)
-        dateFinValidite = format(validiteDate, 'dd/MM/yyyy', { locale: fr })
-      }
-
+    const buildJsPdfBufferAsync = async (): Promise<Buffer> => {
       const pdf = generateAttestationPDF({
-        stagiaireNom: inscription.stagiaires.nom,
-        stagiairePrenom: inscription.stagiaires.prenom,
+        stagiaireNom,
+        stagiairePrenom,
         moduleTitre,
         moduleCode,
         dateDebut: dateSessionLabel,
@@ -111,17 +109,47 @@ export async function POST(
         dateDelivrance,
         dateFinValidite,
       })
-
       const pdfBlob = pdf.output('blob')
       const arrayBuffer = await pdfBlob.arrayBuffer()
-      buffer = Buffer.from(arrayBuffer)
+      return Buffer.from(arrayBuffer)
     }
 
-    // Générer un nom de fichier unique
-    const timestamp = Date.now()
-    const filename = `attestation-${inscription.stagiaires.nom}-${inscription.stagiaires.prenom}-${inscription.sessions.modules?.code || 'formation'}-${timestamp}.pdf`
+    const templatePath = path.join(process.cwd(), 'public', 'attestation_template.pdf')
+    const useTemplate = fs.existsSync(templatePath)
 
-    // Upload vers Supabase Storage
+    let buffer: Buffer
+
+    if (useTemplate) {
+      const formateur = inscription.sessions.formateurs as { id: string; nom: string; prenom: string } | undefined
+      const signaturePath = formateur ? getSignaturePathForFormateur(formateur) : undefined
+      try {
+        const pdfBytes = await fillAttestationTemplate({
+          stagiaireNom,
+          stagiairePrenom,
+          formation: formationLabel,
+          date_session: dateSessionLabel,
+          lieu: lieuLabel,
+          client: clientLabel,
+          formateur: formateurLabel,
+          signaturePath,
+          date_delivrance: dateDelivrance,
+        })
+        buffer = Buffer.from(pdfBytes)
+      } catch (e) {
+        console.error(
+          "Attestation : échec du remplissage du template PDF (repli sur l'attestation générée jsPDF):",
+          e
+        )
+        buffer = await buildJsPdfBufferAsync()
+      }
+    } else {
+      buffer = await buildJsPdfBufferAsync()
+    }
+
+    // Clé Storage : ASCII sûr (évite échecs avec accents, espaces, / dans les noms)
+    const timestamp = Date.now()
+    const filename = `attestation-${inscriptionId}-${timestamp}.pdf`
+
     const { error: uploadError } = await supabaseAdmin.storage
       .from('attestations')
       .upload(filename, buffer, {
@@ -132,19 +160,17 @@ export async function POST(
     if (uploadError) {
       console.error('Erreur upload Supabase Storage:', uploadError)
       return NextResponse.json(
-        { error: 'Erreur lors de l\'upload de l\'attestation' },
+        { error: "Erreur lors de l'upload de l'attestation" },
         { status: 500 }
       )
     }
 
-    // Obtenir l'URL publique
     const { data: urlData } = supabaseAdmin.storage
       .from('attestations')
       .getPublicUrl(filename)
 
     const attestationUrl = urlData.publicUrl
 
-    // Mettre à jour l'inscription
     const { data: updatedInscription, error: updateError } = await supabaseAdmin
       .from('inscriptions')
       .update({
@@ -152,16 +178,13 @@ export async function POST(
         attestation_delivree: true,
         date_attestation: new Date().toISOString(),
       })
-      .eq('id', params.id)
+      .eq('id', inscriptionId)
       .select()
       .single()
 
     if (updateError) {
-      // Si la mise à jour échoue, supprimer le fichier uploadé
-      await supabaseAdmin.storage
-        .from('attestations')
-        .remove([filename])
-      
+      await supabaseAdmin.storage.from('attestations').remove([filename])
+
       throw updateError
     }
 
@@ -173,7 +196,7 @@ export async function POST(
   } catch (error) {
     console.error('Erreur API Attestation POST:', error)
     return NextResponse.json(
-      { error: 'Erreur lors de la génération de l\'attestation' },
+      { error: "Erreur lors de la génération de l'attestation" },
       { status: 500 }
     )
   }

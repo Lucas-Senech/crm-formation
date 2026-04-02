@@ -99,11 +99,19 @@ export async function fillAttestationTemplate(
     ? await pdfDoc.embedFont(fs.readFileSync(latoPath))
     : await pdfDoc.embedFont(StandardFonts.HelveticaBold)
 
-  // Police stagiaire : Playfair Display (scripts/fonts/ ou public/fonts/)
+  // Police stagiaire : Playfair si possible ; la VF peut échouer avec pdf-lib → repli sur Lato
   const stagiaireFontPath = PLAYFAIR_PATHS.find((p) => fs.existsSync(p))
-  const fontStagiaire = stagiaireFontPath
-    ? await pdfDoc.embedFont(fs.readFileSync(stagiaireFontPath))
-    : fontLato
+  let fontStagiaire = fontLato
+  if (stagiaireFontPath) {
+    try {
+      fontStagiaire = await pdfDoc.embedFont(fs.readFileSync(stagiaireFontPath))
+    } catch (err) {
+      console.warn(
+        '[fillAttestationTemplate] Police Playfair indisponible, utilisation de Lato pour le nom:',
+        err
+      )
+    }
+  }
 
   const page = pdfDoc.getPage(0)
 
@@ -156,6 +164,24 @@ export async function fillAttestationTemplate(
     size: FONT_SIZE_LATO,
     font: fontLato,
   })
+
+  if (data.signaturePath) {
+    const fullPath = path.isAbsolute(data.signaturePath)
+      ? data.signaturePath
+      : path.join(process.cwd(), data.signaturePath)
+    if (fs.existsSync(fullPath)) {
+      const pngBytes = fs.readFileSync(fullPath)
+      const signatureImage = await pdfDoc.embedPng(pngBytes)
+      const pos = POSITIONS_ATTESTATION.signature
+      const fitted = signatureImage.scaleToFit(pos.width, pos.height)
+      page.drawImage(signatureImage, {
+        x: pos.x,
+        y: pos.y,
+        width: fitted.width,
+        height: fitted.height,
+      })
+    }
+  }
 
   return pdfDoc.save()
 }
