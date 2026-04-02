@@ -2,21 +2,22 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 const BUCKET = 'attestations'
 
-/** Extrait la clé objet dans le bucket depuis une URL Supabase Storage. */
+/** Extrait la clé objet principale depuis une URL Supabase Storage (public, signée, etc.). */
 export function extractAttestationStorageKeyFromUrl(url: string): string | null {
   if (!url || typeof url !== 'string') return null
   const trimmed = url.trim()
   if (!trimmed.startsWith('http')) return null
 
-  const encodings = [
-    `/object/public/${BUCKET}/`,
-    `/object/authenticated/${BUCKET}/`,
-    `/object/sign/${BUCKET}/`,
+  const esc = BUCKET.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const patterns: RegExp[] = [
+    new RegExp(`/object/public/${esc}/(.+?)(?:\\?|#|$)`, 'i'),
+    new RegExp(`/object/authenticated/${esc}/(.+?)(?:\\?|#|$)`, 'i'),
+    new RegExp(`/object/sign/${esc}/(.+?)(?:\\?|#|$)`, 'i'),
   ]
-  for (const marker of encodings) {
-    const i = trimmed.indexOf(marker)
-    if (i !== -1) {
-      let key = trimmed.slice(i + marker.length).split('?')[0]
+  for (const re of patterns) {
+    const m = trimmed.match(re)
+    if (m?.[1]) {
+      let key = m[1].replace(/^\/+/, '')
       try {
         key = decodeURIComponent(key)
       } catch {
@@ -25,7 +26,66 @@ export function extractAttestationStorageKeyFromUrl(url: string): string | null 
       return key || null
     }
   }
+
+  const legacy = [
+    `/object/public/${BUCKET}/`,
+    `/object/authenticated/${BUCKET}/`,
+    `/object/sign/${BUCKET}/`,
+  ]
+  for (const marker of legacy) {
+    const i = trimmed.indexOf(marker)
+    if (i !== -1) {
+      let key = trimmed.slice(i + marker.length).split(/[?#]/)[0]
+      try {
+        key = decodeURIComponent(key)
+      } catch {
+        /* */
+      }
+      return key.replace(/^\/+/, '') || null
+    }
+  }
+
+  const loose = trimmed.match(new RegExp(`/${esc}/([^?#]+)`, 'i'))
+  if (loose?.[1]) {
+    try {
+      return decodeURIComponent(loose[1].replace(/^\/+/, ''))
+    } catch {
+      return loose[1].replace(/^\/+/, '')
+    }
+  }
+
   return null
+}
+
+/** Plusieurs variantes de clé à essayer (encodage, sous-chemins). */
+export function attestationStorageKeyCandidates(url: string): string[] {
+  const seen = new Set<string>()
+  const add = (k: string | null | undefined) => {
+    if (!k) return
+    const t = k.replace(/^\/+/, '').trim()
+    if (t) seen.add(t)
+  }
+
+  add(extractAttestationStorageKeyFromUrl(url))
+
+  try {
+    const u = new URL(url)
+    const path = u.pathname
+    const idx = path.toLowerCase().indexOf(`/${BUCKET}/`)
+    if (idx !== -1) {
+      let rest = path.slice(idx + BUCKET.length + 2)
+      try {
+        rest = decodeURIComponent(rest)
+      } catch {
+        /* */
+      }
+      add(rest)
+    }
+  } catch {
+    /* URL invalide */
+  }
+
+  return [...seen]
 }
 
 function isPdfMagic(bytes: Uint8Array): boolean {
@@ -39,17 +99,21 @@ function isPdfMagic(bytes: Uint8Array): boolean {
 }
 
 /**
- * Récupère les octets d’un PDF d’attestation : d’abord via le service role (bucket privé OK),
- * puis en secours par HTTP sur l’URL enregistrée.
+ * Récupère les octets d’un PDF d’attestation : essais Storage (service role) avec plusieurs clés,
+ * puis repli HTTP sur l’URL enregistrée.
  */
 export async function fetchAttestationPdfBytes(
   supabaseAdmin: SupabaseClient,
   attestationUrl: string
 ): Promise<{ bytes: Uint8Array; source: 'storage' | 'http' } | { error: string }> {
-  const key = extractAttestationStorageKeyFromUrl(attestationUrl)
-  if (key) {
+  const candidates = attestationStorageKeyCandidates(attestationUrl)
+
+  for (const key of candidates) {
     const { data, error } = await supabaseAdmin.storage.from(BUCKET).download(key)
-    if (!error && data) {
+    if (error) {
+      continue
+    }
+    if (data) {
       const buf = new Uint8Array(await data.arrayBuffer())
       if (isPdfMagic(buf)) {
         return { bytes: buf, source: 'storage' }
@@ -60,18 +124,19 @@ export async function fetchAttestationPdfBytes(
   try {
     const res = await fetch(attestationUrl, {
       cache: 'no-store',
+      redirect: 'follow',
       headers: { Accept: 'application/pdf,*/*' },
     })
     if (!res.ok) {
       return {
-        error: `Téléchargement HTTP ${res.status} — vérifie que le bucket « ${BUCKET} » est lisible (public ou clé d’accès).`,
+        error: `HTTP ${res.status} — vérifiez le bucket « ${BUCKET} » (public ou service role) et l’URL enregistrée.`,
       }
     }
     const buf = new Uint8Array(await res.arrayBuffer())
     if (!isPdfMagic(buf)) {
       return {
         error:
-          'Le fichier récupéré n’est pas un PDF valide (accès refusé ou page d’erreur). Utilisez Storage avec service role ou un bucket public.',
+          'Réponse non-PDF (accès refusé, page d’erreur ou URL obsolète). Réessayez après régénération de l’attestation.',
       }
     }
     return { bytes: buf, source: 'http' }

@@ -8,10 +8,18 @@ import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 
 export const dynamic = 'force-dynamic'
+/** Vercel / hébergeurs : génération dossier potentiellement longue (téléchargements + fusion). */
+export const maxDuration = 60
 
 function safeAsciiFilename(name: string): string {
   const s = name.replace(/[^\x20-\x7E]/g, '_').replace(/[/\\?%*:|"<>]/g, '_')
   return s.slice(0, 180) || 'dossier-attestations'
+}
+
+type InscriptionRow = {
+  id: string
+  attestation_url: string
+  stagiaires?: { nom?: string; prenom?: string }
 }
 
 export async function GET(
@@ -53,10 +61,7 @@ export async function GET(
     const withPdf = (session.inscriptions || []).filter(
       (i: { attestation_url?: string | null; attestation_delivree?: boolean }) =>
         Boolean(i.attestation_url) && i.attestation_delivree
-    ) as Array<{
-      attestation_url: string
-      stagiaires?: { nom?: string; prenom?: string }
-    }>
+    ) as InscriptionRow[]
 
     if (withPdf.length === 0) {
       return NextResponse.json(
@@ -75,26 +80,49 @@ export async function GET(
       })
     })
 
+    const fetchResults = await Promise.all(
+      withPdf.map(async (ins) => {
+        const got = await fetchAttestationPdfBytes(supabaseAdmin, ins.attestation_url)
+        return { ins, got }
+      })
+    )
+
+    const downloadErrors: string[] = []
     const buffers: Uint8Array[] = []
-    for (const ins of withPdf) {
-      const got = await fetchAttestationPdfBytes(supabaseAdmin, ins.attestation_url!)
+
+    for (const { ins, got } of fetchResults) {
       if ('error' in got) {
-        console.error('Échec attestation:', got.error, ins.attestation_url)
-        return NextResponse.json(
-          { error: `Attestation illisible : ${got.error}` },
-          { status: 502 }
-        )
+        const label =
+          `${(ins.stagiaires?.nom || '').toUpperCase()} ${ins.stagiaires?.prenom || ''}`.trim() ||
+          ins.id
+        downloadErrors.push(`${label}: ${got.error}`)
+        console.error('[dossier-attestations] Échec PDF:', label, got.error, ins.attestation_url)
+        continue
       }
       buffers.push(got.bytes)
     }
 
+    if (buffers.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            'Aucune attestation n’a pu être récupérée depuis le stockage. Régénérez les attestations concernées.',
+          details: downloadErrors.slice(0, 8),
+        },
+        { status: 502 }
+      )
+    }
+
     let first: PDFDocument
     try {
-      first = await PDFDocument.load(buffers[0])
+      first = await PDFDocument.load(buffers[0], { ignoreEncryption: true })
     } catch (loadErr) {
       console.error('PDF invalide (première attestation):', loadErr)
       return NextResponse.json(
-        { error: 'Impossible de lire le PDF d’une attestation (fichier corrompu ou police incompatible).' },
+        {
+          error:
+            'Impossible de lire le PDF d’une attestation (fichier corrompu). Régénérez cette attestation.',
+        },
         { status: 422 }
       )
     }
@@ -135,17 +163,46 @@ export async function GET(
       )
     }
 
+    let pageCount = 0
+    try {
+      const doc = await PDFDocument.load(merged, { ignoreEncryption: true })
+      pageCount = doc.getPageCount()
+    } catch {
+      return NextResponse.json(
+        { error: 'Le dossier PDF généré est invalide. Réessayez ou contactez le support.' },
+        { status: 500 }
+      )
+    }
+
+    if (buffers.length > 0 && pageCount < 2) {
+      return NextResponse.json(
+        {
+          error:
+            'Les attestations n’ont pas pu être fusionnées (fichiers illisibles). Régénérez-les depuis la session.',
+        },
+        { status: 422 }
+      )
+    }
+
     const clientPart = safeAsciiFilename((session.client || 'client').replace(/\s+/g, '-'))
     const codePart = safeAsciiFilename((moduleCode || 'formation').replace(/\s+/g, '-'))
     const filename = `Dossier-${clientPart}-${codePart}.pdf`
 
-    return new NextResponse(Buffer.from(merged), {
+    const body = Buffer.from(merged)
+    const res = new NextResponse(body, {
       headers: {
         'Content-Type': 'application/pdf',
         'Cache-Control': 'no-store',
         'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Length': String(body.length),
       },
     })
+
+    if (downloadErrors.length > 0) {
+      res.headers.set('X-Dossier-Attestations-Warnings', String(downloadErrors.length))
+    }
+
+    return res
   } catch (e) {
     console.error('Erreur dossier-attestations:', e)
     return NextResponse.json(

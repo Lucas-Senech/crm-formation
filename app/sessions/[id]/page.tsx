@@ -13,6 +13,7 @@ import { fr } from 'date-fns/locale'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Spinner from '@/components/Spinner'
+import { isLikelyPdfBuffer } from '@/lib/pdfMagic'
 
 interface Session {
   id: string
@@ -635,22 +636,34 @@ export default function SessionDetailPage() {
             { credentials: 'include', cache: 'no-store' }
           )
           if (dossierRes.ok) {
-            const blob = await dossierRes.blob()
             const cd = dossierRes.headers.get('Content-Disposition')
             let filename = 'dossier-attestations.pdf'
             if (cd) {
               const m = cd.match(/filename="([^"]+)"/)
               if (m?.[1]) filename = m[1]
             }
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = filename
-            document.body.appendChild(a)
-            a.click()
-            a.remove()
-            URL.revokeObjectURL(url)
-            showToast('Dossier PDF téléchargé.', 'success')
+            const buf = await dossierRes.arrayBuffer()
+            if (!isLikelyPdfBuffer(buf)) {
+              try {
+                const j = JSON.parse(
+                  new TextDecoder().decode(buf.slice(0, 4000))
+                ) as { error?: string }
+                showToast(j.error || 'Le serveur n’a pas renvoyé un PDF.', 'error')
+              } catch {
+                showToast('Réponse invalide : ce n’est pas un fichier PDF.', 'error')
+              }
+            } else {
+              const blob = new Blob([buf], { type: 'application/pdf' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = filename
+              document.body.appendChild(a)
+              a.click()
+              a.remove()
+              URL.revokeObjectURL(url)
+              showToast('Dossier PDF téléchargé.', 'success')
+            }
           } else {
             const j = (await dossierRes.json().catch(() => ({}))) as { error?: string }
             showToast(j.error || 'Impossible de générer le dossier PDF.', 'error')

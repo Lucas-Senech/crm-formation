@@ -7,6 +7,8 @@ import { fr } from 'date-fns/locale'
 import path from 'path'
 import fs from 'fs'
 
+export const maxDuration = 60
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> | { id: string } }

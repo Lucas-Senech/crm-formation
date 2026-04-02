@@ -16,6 +16,7 @@ import Spinner from '@/components/Spinner'
 import { useToast } from '@/contexts/ToastContext'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { isLikelyPdfBuffer } from '@/lib/pdfMagic'
 
 interface InscriptionRow {
   id: string
@@ -56,8 +57,20 @@ export default function DossierAttestationsPage() {
         showToast(j.error || `Erreur ${res.status}`, 'error')
         return
       }
-      const blob = await res.blob()
       const cd = res.headers.get('Content-Disposition')
+      const buf = await res.arrayBuffer()
+      if (!isLikelyPdfBuffer(buf)) {
+        try {
+          const j = JSON.parse(
+            new TextDecoder().decode(buf.slice(0, 4000))
+          ) as { error?: string }
+          showToast(j.error || 'Le serveur n’a pas renvoyé un PDF.', 'error')
+        } catch {
+          showToast('Réponse invalide : ce n’est pas un fichier PDF.', 'error')
+        }
+        return
+      }
+      const blob = new Blob([buf], { type: 'application/pdf' })
       let filename = 'dossier-attestations.pdf'
       if (cd) {
         const m = cd.match(/filename="([^"]+)"/)
