@@ -3,10 +3,18 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { generateAttestationPDF } from '@/lib/generateAttestation'
 import { fillAttestationTemplate, getSignaturePathForFormateur } from '@/lib/fillAttestationTemplate'
 import { formatSessionDateShortParis } from '@/lib/sessionDateParis'
+import { attestationStorageKeyCandidates } from '@/lib/attestationStorageDownload'
 import path from 'path'
 import fs from 'fs'
 
 export const maxDuration = 60
+export const dynamic = 'force-dynamic'
+
+const noStoreJsonHeaders = {
+  'Cache-Control': 'private, no-store, must-revalidate',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+} as const
 
 export async function POST(
   request: NextRequest,
@@ -47,7 +55,7 @@ export async function POST(
     if (inscriptionError || !inscription) {
       return NextResponse.json(
         { error: 'Inscription non trouvée' },
-        { status: 404 }
+        { status: 404, headers: noStoreJsonHeaders }
       )
     }
 
@@ -55,7 +63,7 @@ export async function POST(
     if (!stagiaire) {
       return NextResponse.json(
         { error: 'Données du stagiaire introuvables pour cette inscription' },
-        { status: 400 }
+        { status: 400, headers: noStoreJsonHeaders }
       )
     }
 
@@ -63,7 +71,7 @@ export async function POST(
     if (!inscription.presence_confirmee) {
       return NextResponse.json(
         { error: 'Le stagiaire doit être présent pour recevoir une attestation' },
-        { status: 400 }
+        { status: 400, headers: noStoreJsonHeaders }
       )
     }
 
@@ -72,7 +80,7 @@ export async function POST(
     if (!stagiaireNom && !stagiairePrenom) {
       return NextResponse.json(
         { error: 'Nom du stagiaire manquant' },
-        { status: 400 }
+        { status: 400, headers: noStoreJsonHeaders }
       )
     }
 
@@ -151,6 +159,17 @@ export async function POST(
     const timestamp = Date.now()
     const filename = `attestation-${inscriptionId}-${timestamp}.pdf`
 
+    const prevUrl = inscription.attestation_url as string | null | undefined
+    if (prevUrl) {
+      const keys = new Set(attestationStorageKeyCandidates(prevUrl))
+      for (const key of keys) {
+        const { error: remErr } = await supabaseAdmin.storage.from('attestations').remove([key])
+        if (remErr) {
+          console.warn('[attestation] Suppression ancien PDF ignorée:', key, remErr.message)
+        }
+      }
+    }
+
     const { error: uploadError } = await supabaseAdmin.storage
       .from('attestations')
       .upload(filename, buffer, {
@@ -162,7 +181,7 @@ export async function POST(
       console.error('Erreur upload Supabase Storage:', uploadError)
       return NextResponse.json(
         { error: "Erreur lors de l'upload de l'attestation" },
-        { status: 500 }
+        { status: 500, headers: noStoreJsonHeaders }
       )
     }
 
@@ -189,16 +208,19 @@ export async function POST(
       throw updateError
     }
 
-    return NextResponse.json({
-      success: true,
-      inscription: updatedInscription,
-      url: attestationUrl,
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        inscription: updatedInscription,
+        url: attestationUrl,
+      },
+      { headers: noStoreJsonHeaders }
+    )
   } catch (error) {
     console.error('Erreur API Attestation POST:', error)
     return NextResponse.json(
       { error: "Erreur lors de la génération de l'attestation" },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders }
     )
   }
 }

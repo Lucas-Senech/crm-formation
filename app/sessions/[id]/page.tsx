@@ -413,13 +413,50 @@ export default function SessionDetailPage() {
 
   const handleGenerateEmargement = async () => {
     const currentSessionId = Array.isArray(params.id) ? params.id[0] : (params.id as string)
-    window.open(`/api/sessions/${currentSessionId}/emargement?t=${Date.now()}`, '_blank')
+    if (!currentSessionId) return
+    try {
+      const res = await fetch(
+        `/api/sessions/${currentSessionId}/emargement?ts=${Date.now()}`,
+        { method: 'GET', cache: 'no-store', credentials: 'include' }
+      )
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string }
+        showToast(err.error || `Erreur ${res.status}`, 'error')
+        return
+      }
+      const buf = await res.arrayBuffer()
+      if (!isLikelyPdfBuffer(buf)) {
+        showToast('Réponse inattendue (pas un PDF).', 'error')
+        return
+      }
+      const cd = res.headers.get('Content-Disposition')
+      let filename = `emargement-${currentSessionId}.pdf`
+      if (cd) {
+        const m = cd.match(/filename="([^"]+)"/)
+        if (m?.[1]) filename = m[1]
+      }
+      const blob = new Blob([buf], { type: 'application/pdf' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      showToast('Feuille d’émargement téléchargée.', 'success')
+    } catch (error) {
+      console.error('Erreur téléchargement émargement:', error)
+      showToast('Impossible de télécharger la feuille d’émargement.', 'error')
+    }
   }
 
   const handleGenerateAttestation = async (inscriptionId: string) => {
     try {
       const res = await fetch(`/api/inscriptions/${inscriptionId}/attestation`, {
         method: 'POST',
+        cache: 'no-store',
+        credentials: 'include',
       })
 
       if (!res.ok) {
@@ -429,7 +466,7 @@ export default function SessionDetailPage() {
       }
 
       await res.json()
-      showToast('Attestation générée avec succès.', 'success')
+      showToast('Attestation enregistrée (PDF à jour).', 'success')
       
       // Recharger la session
       const currentSessionId = Array.isArray(params.id) ? params.id[0] : (params.id as string)
@@ -456,6 +493,8 @@ export default function SessionDetailPage() {
       const currentSessionId = session.id || (Array.isArray(params.id) ? params.id[0] : (params.id as string))
       const res = await fetch(`/api/sessions/${currentSessionId}`, {
         method: 'PUT',
+        cache: 'no-store',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
@@ -1114,24 +1153,36 @@ export default function SessionDetailPage() {
                   </label>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {!inscription.attestation_delivree ? (
-                      (presences[inscription.id] ?? inscription.presence_confirmee) ? (
-                        <Button
-                          variant="outline"
-                          className="text-xs shrink-0"
-                          onClick={() => handleGenerateAttestation(inscription.id)}
-                        >
-                          <Download size={14} className="mr-1.5 text-accent shrink-0" />
-                          <span className="whitespace-nowrap">Générer attestation</span>
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-text-secondary py-2">
-                          Marquer présent d&apos;abord
-                        </span>
-                      )
+                    {(presences[inscription.id] ?? inscription.presence_confirmee) ? (
+                      <>
+                        {inscription.attestation_delivree ? (
+                          <>
+                            <span className="text-xs px-3 py-2 rounded bg-accent/20 text-accent border border-accent/30 shrink-0">
+                              ✓ Attestation délivrée
+                            </span>
+                            <Button
+                              variant="outline"
+                              className="text-xs shrink-0"
+                              onClick={() => handleGenerateAttestation(inscription.id)}
+                            >
+                              <Download size={14} className="mr-1.5 text-accent shrink-0" />
+                              <span className="whitespace-nowrap">Régénérer l’attestation</span>
+                            </Button>
+                          </>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            className="text-xs shrink-0"
+                            onClick={() => handleGenerateAttestation(inscription.id)}
+                          >
+                            <Download size={14} className="mr-1.5 text-accent shrink-0" />
+                            <span className="whitespace-nowrap">Générer attestation</span>
+                          </Button>
+                        )}
+                      </>
                     ) : (
-                      <span className="text-xs px-3 py-2 rounded bg-accent/20 text-accent border border-accent/30 shrink-0">
-                        ✓ Attestation délivrée
+                      <span className="text-xs text-text-secondary py-2">
+                        Marquer présent d&apos;abord
                       </span>
                     )}
                     <Button

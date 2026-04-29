@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
+export const dynamic = 'force-dynamic'
+
+const noStoreJsonHeaders = {
+  'Cache-Control': 'private, no-store, must-revalidate',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+} as const
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> | { id: string } }
@@ -13,7 +21,7 @@ export async function GET(
     if (!sessionId) {
       return NextResponse.json(
         { error: 'ID de session manquant' },
-        { status: 400 }
+        { status: 400, headers: noStoreJsonHeaders }
       )
     }
 
@@ -54,23 +62,23 @@ export async function GET(
       console.error('Erreur Supabase:', error)
       return NextResponse.json(
         { error: error.message || 'Session non trouvée' },
-        { status: 404 }
+        { status: 404, headers: noStoreJsonHeaders }
       )
     }
 
     if (!data) {
       return NextResponse.json(
         { error: 'Session non trouvée' },
-        { status: 404 }
+        { status: 404, headers: noStoreJsonHeaders }
       )
     }
 
-    return NextResponse.json({ session: data })
+    return NextResponse.json({ session: data }, { headers: noStoreJsonHeaders })
   } catch (error: any) {
     console.error('Erreur API Session GET:', error)
     return NextResponse.json(
       { error: error.message || 'Erreur lors de la récupération de la session' },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders }
     )
   }
 }
@@ -90,13 +98,16 @@ export async function PUT(
     if (!module_id || !date || !client || !adresse) {
       return NextResponse.json(
         { error: 'Les champs module, date, client et adresse sont requis' },
-        { status: 400 }
+        { status: 400, headers: noStoreJsonHeaders }
       )
     }
 
     const parsedDate = new Date(date)
     if (Number.isNaN(parsedDate.getTime())) {
-      return NextResponse.json({ error: 'Date de session invalide' }, { status: 400 })
+      return NextResponse.json(
+        { error: 'Date de session invalide' },
+        { status: 400, headers: noStoreJsonHeaders }
+      )
     }
     const dateIso = parsedDate.toISOString()
 
@@ -138,12 +149,12 @@ export async function PUT(
       })
       .eq('session_id', sessionId)
 
-    return NextResponse.json({ session: data })
+    return NextResponse.json({ session: data }, { headers: noStoreJsonHeaders })
   } catch (error) {
     console.error('Erreur API Session PUT:', error)
     return NextResponse.json(
       { error: 'Erreur lors de la mise à jour de la session' },
-      { status: 500 }
+      { status: 500, headers: noStoreJsonHeaders }
     )
   }
 }

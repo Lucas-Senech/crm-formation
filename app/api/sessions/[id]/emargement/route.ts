@@ -13,6 +13,17 @@ import { fr } from 'date-fns/locale'
 import path from 'path'
 import fs from 'fs'
 
+export const dynamic = 'force-dynamic'
+
+const pdfNoStoreHeaders = {
+  'Content-Type': 'application/pdf',
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, private',
+  Pragma: 'no-cache',
+  Expires: '0',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+} as const
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> | { id: string } }
@@ -51,7 +62,14 @@ export async function GET(
     if (sessionError || !session) {
       return NextResponse.json(
         { error: 'Session non trouvée' },
-        { status: 404 }
+        {
+          status: 404,
+          headers: {
+            'Cache-Control': 'private, no-store, must-revalidate',
+            'CDN-Cache-Control': 'no-store',
+            'Vercel-CDN-Cache-Control': 'no-store',
+          },
+        }
       )
     }
 
@@ -96,10 +114,7 @@ export async function GET(
       const buffer = Buffer.from(pdfBytes)
       return new NextResponse(buffer, {
         headers: {
-          'Content-Type': 'application/pdf',
-          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-          Pragma: 'no-cache',
-          Expires: '0',
+          ...pdfNoStoreHeaders,
           'Content-Disposition': `attachment; filename="emargement-${moduleCode || 'session'}-${format(new Date(session.date), 'yyyy-MM-dd')}.pdf"`,
         },
       })
@@ -133,10 +148,7 @@ export async function GET(
 
     return new NextResponse(buffer, {
       headers: {
-        'Content-Type': 'application/pdf',
-        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-        Pragma: 'no-cache',
-        Expires: '0',
+        ...pdfNoStoreHeaders,
         'Content-Disposition': `attachment; filename="emargement-${session.modules?.code || 'session'}-${format(new Date(session.date), 'yyyy-MM-dd')}.pdf"`,
       },
     })
@@ -144,7 +156,14 @@ export async function GET(
     console.error('Erreur API Émargement GET:', error)
     return NextResponse.json(
       { error: 'Erreur lors de la génération du PDF' },
-      { status: 500 }
+      {
+        status: 500,
+        headers: {
+          'Cache-Control': 'private, no-store, must-revalidate',
+          'CDN-Cache-Control': 'no-store',
+          'Vercel-CDN-Cache-Control': 'no-store',
+        },
+      }
     )
   }
 }
