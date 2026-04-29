@@ -415,10 +415,17 @@ export default function SessionDetailPage() {
     const currentSessionId = Array.isArray(params.id) ? params.id[0] : (params.id as string)
     if (!currentSessionId) return
     try {
-      const res = await fetch(
-        `/api/sessions/${currentSessionId}/emargement?ts=${Date.now()}`,
-        { method: 'GET', cache: 'no-store', credentials: 'include' }
-      )
+      const res = await fetch(`/api/sessions/${currentSessionId}/emargement`, {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+        },
+        body: JSON.stringify({}),
+      })
       if (!res.ok) {
         const err = (await res.json().catch(() => ({}))) as { error?: string }
         showToast(err.error || `Erreur ${res.status}`, 'error')
