@@ -66,8 +66,8 @@ export default function SessionsPage() {
       const list: Session[] = data.sessions || []
 
       const statutOrder: Record<string, number> = {
-        planifiee: 0,
-        terminee: 1,
+        terminee: 0,
+        planifiee: 1,
         annulee: 2,
       }
 
@@ -75,8 +75,20 @@ export default function SessionsPage() {
         const wa = statutOrder[a.statut] ?? 99
         const wb = statutOrder[b.statut] ?? 99
         if (wa !== wb) return wa - wb
-        // à l'intérieur d’un même statut, trier par date (les plus proches en haut)
-        return new Date(a.date).getTime() - new Date(b.date).getTime()
+
+        const da = new Date(a.date).getTime()
+        const db = new Date(b.date).getTime()
+
+        // Terminées : plus récentes en haut, plus anciennes en bas
+        if (a.statut === 'terminee') {
+          return db - da
+        }
+        // Planifiées : prochaines dates en haut
+        if (a.statut === 'planifiee') {
+          return da - db
+        }
+        // Annulées : plus récentes en haut
+        return db - da
       })
 
       setSessions(sorted)
