@@ -433,7 +433,9 @@ export default function SessionDetailPage() {
       let filename = `emargement-${currentSessionId}.pdf`
       if (cd) {
         const m = cd.match(/filename="([^"]+)"/)
-        if (m?.[1]) filename = m[1]
+        if (m?.[1]) {
+          filename = m[1].replace(/[/\\?%*:|"<>]/g, '_').replace(/\.\./g, '_').slice(0, 180) || filename
+        }
       }
       const blob = new Blob([buf], { type: 'application/pdf' })
       const url = URL.createObjectURL(blob)
