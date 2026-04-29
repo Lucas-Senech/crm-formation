@@ -6,8 +6,7 @@ import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
 import Link from 'next/link'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
+import { formatSessionDateTimeLineParis } from '@/lib/sessionDateParis'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Spinner from '@/components/Spinner'
@@ -119,7 +118,12 @@ export default function SessionsPage() {
       setIsModalOpen(false)
       setEditingSession(null)
       loadSessions()
-      showToast(editingSession ? 'Session modifiée.' : 'Session créée.', 'success')
+      showToast(
+        editingSession
+          ? 'Session modifiée. Les attestations ont été réinitialisées : régénérez-les depuis la fiche session.'
+          : 'Session créée.',
+        'success'
+      )
     } catch (error) {
       console.error('Erreur:', error)
       showToast('Erreur lors de l\'enregistrement', 'error')
@@ -227,14 +231,7 @@ export default function SessionsPage() {
 
                 {/* Infos principales */}
                 <div className="space-y-1 text-sm text-text-secondary">
-                  <p>
-                    {(() => {
-                      const d = new Date(session.date)
-                      const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
-                      const heurePart = format(d, 'HH:mm', { locale: fr })
-                      return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
-                    })()}
-                  </p>
+                  <p>{formatSessionDateTimeLineParis(session.date)}</p>
                   <p>Client: {session.client}</p>
                   <p>Adresse: {session.adresse}</p>
                   {session.formateurs && (

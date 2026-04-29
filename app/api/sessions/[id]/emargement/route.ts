@@ -6,6 +6,7 @@ import {
   formatDuree,
   formatEmargementHeurePlage,
 } from '@/lib/fillEmargementTemplate'
+import { formatSessionDateShortParis } from '@/lib/sessionDateParis'
 import { getSignaturePathForFormateur } from '@/lib/fillAttestationTemplate'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -96,6 +97,9 @@ export async function GET(
       return new NextResponse(buffer, {
         headers: {
           'Content-Type': 'application/pdf',
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          Pragma: 'no-cache',
+          Expires: '0',
           'Content-Disposition': `attachment; filename="emargement-${moduleCode || 'session'}-${format(new Date(session.date), 'yyyy-MM-dd')}.pdf"`,
         },
       })
@@ -110,12 +114,13 @@ export async function GET(
     }))
 
     const dateSession = new Date(session.date)
+    const dateParis = formatSessionDateShortParis(dateSession)
     const pdf = generateEmargementPDF(
       {
         moduleTitre: session.modules?.titre || 'Formation',
         moduleCode: session.modules?.code || '',
-        dateDebut: format(dateSession, 'dd/MM/yyyy', { locale: fr }),
-        dateFin: format(dateSession, 'dd/MM/yyyy', { locale: fr }),
+        dateDebut: dateParis,
+        dateFin: dateParis,
         lieu: `${session.client || ''} - ${session.adresse || ''}`.trim(),
         heurePlage: formatEmargementHeurePlage(dateSession, session.modules?.duree ?? null),
       },
@@ -129,6 +134,9 @@ export async function GET(
     return new NextResponse(buffer, {
       headers: {
         'Content-Type': 'application/pdf',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        Pragma: 'no-cache',
+        Expires: '0',
         'Content-Disposition': `attachment; filename="emargement-${session.modules?.code || 'session'}-${format(new Date(session.date), 'yyyy-MM-dd')}.pdf"`,
       },
     })

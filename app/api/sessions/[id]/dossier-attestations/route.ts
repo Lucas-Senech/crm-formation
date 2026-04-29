@@ -4,8 +4,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { fetchAttestationPdfBytes } from '@/lib/attestationStorageDownload'
 import { mergePdfBuffers } from '@/lib/mergePdfBuffers'
 import { buildDossierAttestationsCover } from '@/lib/buildDossierAttestationsCover'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
+import { formatSessionDateTimeLineParis } from '@/lib/sessionDateParis'
 
 export const dynamic = 'force-dynamic'
 /** Vercel / hébergeurs : génération dossier potentiellement longue (téléchargements + fusion). */
@@ -136,11 +135,7 @@ export async function GET(
       : moduleTitre || 'Formation'
 
     const d = new Date(session.date)
-    const dateLine =
-      format(d, 'dd MMMM yyyy', { locale: fr }) +
-      (format(d, 'HH:mm', { locale: fr }) !== '00:00'
-        ? ` à ${format(d, 'HH:mm', { locale: fr })}`
-        : '')
+    const dateLine = formatSessionDateTimeLineParis(d)
 
     const coverBytes = await buildDossierAttestationsCover({
       width,

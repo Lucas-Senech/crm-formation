@@ -58,11 +58,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const parsedDate = new Date(date)
+    if (Number.isNaN(parsedDate.getTime())) {
+      return NextResponse.json({ error: 'Date de session invalide' }, { status: 400 })
+    }
+    const dateIso = parsedDate.toISOString()
+
     const { data, error } = await supabaseAdmin
       .from('sessions')
       .insert({
         module_id,
-        date,
+        date: dateIso,
         client,
         adresse,
         formateur_id: formateur_id || null,

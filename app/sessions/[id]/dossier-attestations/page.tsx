@@ -14,9 +14,8 @@ import {
 import Button from '@/components/Button'
 import Spinner from '@/components/Spinner'
 import { useToast } from '@/contexts/ToastContext'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
 import { isLikelyPdfBuffer } from '@/lib/pdfMagic'
+import { formatSessionDateTimeLineParis } from '@/lib/sessionDateParis'
 
 interface InscriptionRow {
   id: string
@@ -142,12 +141,7 @@ export default function DossierAttestationsPage() {
     ? `${session.modules.titre} (${session.modules.code})`
     : '—'
 
-  const dateLabel = (() => {
-    const d = new Date(session.date)
-    const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
-    const heurePart = format(d, 'HH:mm', { locale: fr })
-    return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
-  })()
+  const dateLabel = formatSessionDateTimeLineParis(session.date)
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

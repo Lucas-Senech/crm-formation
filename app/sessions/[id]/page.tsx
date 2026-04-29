@@ -8,12 +8,14 @@ import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
 import ImportCSVToSessionModal from '@/components/ImportCSVToSessionModal'
 import Link from 'next/link'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Spinner from '@/components/Spinner'
 import { isLikelyPdfBuffer } from '@/lib/pdfMagic'
+import {
+  formatSessionDateTimeLineParis,
+  sessionDateToDatetimeLocalValue,
+} from '@/lib/sessionDateParis'
 
 interface Session {
   id: string
@@ -103,7 +105,7 @@ export default function SessionDetailPage() {
     
     setLoading(true)
     try {
-      const res = await fetch(`/api/sessions/${sessionId}`)
+      const res = await fetch(`/api/sessions/${sessionId}`, { cache: 'no-store' })
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({ error: 'Erreur lors du chargement' }))
         console.error('Erreur API:', errorData.error)
@@ -411,7 +413,7 @@ export default function SessionDetailPage() {
 
   const handleGenerateEmargement = async () => {
     const currentSessionId = Array.isArray(params.id) ? params.id[0] : (params.id as string)
-    window.open(`/api/sessions/${currentSessionId}/emargement`, '_blank')
+    window.open(`/api/sessions/${currentSessionId}/emargement?t=${Date.now()}`, '_blank')
   }
 
   const handleGenerateAttestation = async (inscriptionId: string) => {
@@ -466,7 +468,10 @@ export default function SessionDetailPage() {
 
       setIsEditModalOpen(false)
       await loadSession(currentSessionId)
-      showToast('Session modifiée.', 'success')
+      showToast(
+        'Session modifiée. Les attestations ont été réinitialisées : régénérez-les si nécessaire.',
+        'success'
+      )
     } catch (error) {
       console.error('Erreur:', error)
       showToast('Erreur lors de la modification', 'error')
@@ -755,12 +760,7 @@ export default function SessionDetailPage() {
           <div>
             <h3 className="text-sm font-medium text-text-secondary mb-2">Dates</h3>
             <p className="text-text-primary">
-              {(() => {
-                const d = new Date(session.date)
-                const datePart = format(d, 'dd MMMM yyyy', { locale: fr })
-                const heurePart = format(d, 'HH:mm', { locale: fr })
-                return heurePart !== '00:00' ? `${datePart} à ${heurePart}` : datePart
-              })()}
+                {formatSessionDateTimeLineParis(session.date)}
             </p>
           </div>
           <div>
@@ -1179,7 +1179,7 @@ export default function SessionDetailPage() {
           <SessionForm
             initialData={{
               module_id: session.module_id || session.modules?.id || '',
-              date: session.date ? format(new Date(session.date), "yyyy-MM-dd'T'HH:mm") : '',
+              date: session.date ? sessionDateToDatetimeLocalValue(session.date) : '',
               client: session.client || '',
               adresse: session.adresse || '',
               formateur_id: session.formateur_id || session.formateurs?.id || '',

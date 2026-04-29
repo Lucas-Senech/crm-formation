@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { generateAttestationPDF } from '@/lib/generateAttestation'
 import { fillAttestationTemplate, getSignaturePathForFormateur } from '@/lib/fillAttestationTemplate'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
+import { formatSessionDateShortParis } from '@/lib/sessionDateParis'
 import path from 'path'
 import fs from 'fs'
 
@@ -77,10 +76,10 @@ export async function POST(
       )
     }
 
-    // Préparer les données pour l'attestation
+    // Préparer les données pour l'attestation (dates affichées en Europe/Paris)
     const sessionDate = new Date(inscription.sessions.date)
-    const dateDelivrance = format(new Date(), 'dd/MM/yyyy', { locale: fr })
-    const dateSessionLabel = format(sessionDate, 'dd/MM/yyyy', { locale: fr })
+    const dateDelivrance = formatSessionDateShortParis(new Date())
+    const dateSessionLabel = formatSessionDateShortParis(sessionDate)
     const lieuLabel = (inscription.sessions.adresse || '').trim() || 'Non spécifié'
     const moduleTitre = inscription.sessions.modules?.titre || 'Formation'
     const moduleCode = inscription.sessions.modules?.code || ''
@@ -92,11 +91,11 @@ export async function POST(
 
     let dateFinValidite: string | undefined
     if (inscription.date_fin_validite) {
-      dateFinValidite = format(new Date(inscription.date_fin_validite), 'dd/MM/yyyy', { locale: fr })
+      dateFinValidite = formatSessionDateShortParis(new Date(inscription.date_fin_validite))
     } else if (inscription.sessions.modules?.duree_validite) {
       const validiteDate = new Date()
       validiteDate.setMonth(validiteDate.getMonth() + inscription.sessions.modules.duree_validite)
-      dateFinValidite = format(validiteDate, 'dd/MM/yyyy', { locale: fr })
+      dateFinValidite = formatSessionDateShortParis(validiteDate)
     }
 
     const buildJsPdfBufferAsync = async (): Promise<Buffer> => {

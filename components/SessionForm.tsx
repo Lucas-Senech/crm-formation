@@ -2,6 +2,7 @@
 
 import { useState, FormEvent, useEffect } from 'react'
 import Button from './Button'
+import { sessionDateToDatetimeLocalValue } from '@/lib/sessionDateParis'
 
 interface Formateur {
   id: string
@@ -37,7 +38,7 @@ interface SessionFormProps {
 export default function SessionForm({ initialData, modules, formateurs, onSubmit, onCancel }: SessionFormProps) {
   const [formData, setFormData] = useState<SessionFormData>({
     module_id: initialData?.module_id || '',
-    date: initialData?.date || '',
+    date: initialData?.date ? sessionDateToDatetimeLocalValue(String(initialData.date)) : '',
     client: initialData?.client || '',
     adresse: initialData?.adresse || '',
     formateur_id: initialData?.formateur_id || '',
@@ -46,6 +47,28 @@ export default function SessionForm({ initialData, modules, formateurs, onSubmit
     notes: initialData?.notes || '',
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    setFormData({
+      module_id: initialData?.module_id || '',
+      date: initialData?.date ? sessionDateToDatetimeLocalValue(String(initialData.date)) : '',
+      client: initialData?.client || '',
+      adresse: initialData?.adresse || '',
+      formateur_id: initialData?.formateur_id || '',
+      places_max: initialData?.places_max ?? 20,
+      statut: initialData?.statut || 'planifiee',
+      notes: initialData?.notes || '',
+    })
+  }, [
+    initialData?.module_id,
+    initialData?.date,
+    initialData?.client,
+    initialData?.adresse,
+    initialData?.formateur_id,
+    initialData?.places_max,
+    initialData?.statut,
+    initialData?.notes,
+  ])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
