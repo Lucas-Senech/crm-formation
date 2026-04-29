@@ -66,8 +66,8 @@ export default function SessionsPage() {
       const list: Session[] = data.sessions || []
 
       const statutOrder: Record<string, number> = {
-        terminee: 0,
-        planifiee: 1,
+        planifiee: 0,
+        terminee: 1,
         annulee: 2,
       }
 
