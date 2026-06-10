@@ -1,0 +1,54 @@
+{
+  "stagiaire": {
+    "x": 269,
+    "y": 404,
+    "fontSize": 40,
+    "bold": true
+  },
+  "formation": {
+    "x": 207,
+    "y": 249,
+    "fontSize": 12,
+    "maxWidth": 520
+  },
+  "dateSession": {
+    "x": 155,
+    "y": 267,
+    "fontSize": 12
+  },
+  "adresse": {
+    "x": 328,
+    "y": 288,
+    "fontSize": 12,
+    "maxWidth": 480
+  },
+  "client": {
+    "x": 201,
+    "y": 307,
+    "fontSize": 12,
+    "maxWidth": 520
+  },
+  "formateur": {
+    "x": 325,
+    "y": 326,
+    "fontSize": 12,
+    "maxWidth": 95
+  },
+  "fonction": {
+    "x": 77,
+    "y": 342,
+    "fontSize": 12,
+    "maxWidth": 650
+  },
+  "notes": {
+    "x": 77,
+    "y": 356,
+    "fontSize": 12,
+    "maxWidth": 650
+  },
+  "dateDelivrance": {
+    "x": 600,
+    "y": 463,
+    "fontSize": 12
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "formation": {
+    "x": 70,
+    "y": 89,
+    "fontSize": 11,
+    "maxWidth": 500
+  },
+  "duree": {
+    "x": 50,
+    "y": 110,
+    "fontSize": 11
+  },
+  "client": {
+    "x": 51,
+    "y": 131,
+    "fontSize": 11,
+    "maxWidth": 480
+  },
+  "adresse": {
+    "x": 62,
+    "y": 148,
+    "fontSize": 11,
+    "maxWidth": 480
+  },
+  "date": {
+    "x": 80,
+    "y": 244,
+    "fontSize": 12
+  },
+  "horaire": {
+    "x": 205,
+    "y": 244,
+    "fontSize": 12
+  },
+  "formateur": {
+    "x": 135,
+    "y": 806,
+    "fontSize": 11,
+    "maxWidth": 150
+  },
+  "table": {
+    "startY": 362,
+    "rowHeight": 37,
+    "fontSize": 12,
+    "nom": {
+      "x": 88
+    },
+    "prenom": {
+      "x": 265
+    }
+  }
+}

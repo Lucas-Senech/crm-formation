@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { supabaseAdmin } from '@/lib/supabase'
+import {
+  INSCRIPTION_ATTESTATION_SELECT,
+  InscriptionForAttestation,
+  generateAttestationBytes,
+  saveAttestationForInscription,
+} from '@/lib/attestationService'
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { data: inscription, error: inscriptionError } = await supabaseAdmin
+      .from('inscriptions')
+      .select(INSCRIPTION_ATTESTATION_SELECT)
+      .eq('id', params.id)
+      .single()
+
+    if (inscriptionError || !inscription) {
+      return NextResponse.json(
+        { error: 'Inscription non trouvée' },
+        { status: 404 }
+      )
+    }
+
+    const typedInscription = inscription as InscriptionForAttestation
+
+    if (!typedInscription.presence_confirmee) {
+      return NextResponse.json(
+        { error: 'Le stagiaire doit être présent pour recevoir une attestation' },
+        { status: 400 }
+      )
+    }
+
+    const pdfBytes = await generateAttestationBytes(typedInscription)
+    const attestationUrl = await saveAttestationForInscription(typedInscription, pdfBytes)
+
+    const { data: updatedInscription, error: fetchError } = await supabaseAdmin
+      .from('inscriptions')
+      .select('*')
+      .eq('id', params.id)
+      .single()
+
+    if (fetchError) {
+      throw fetchError
+    }
+
+    return NextResponse.json({
+      success: true,
+      inscription: updatedInscription,
+      url: attestationUrl,
+    })
+  } catch (error) {
+    console.error('Erreur API Attestation POST:', error)
+    return NextResponse.json(
+      { error: 'Erreur lors de la génération de l\'attestation' },
+      { status: 500 }
+    )
+  }
+}

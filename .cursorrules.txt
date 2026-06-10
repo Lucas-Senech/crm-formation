@@ -1,0 +1,5 @@
+### Règles de Développement CRM Formation
+- **Accès Global** : Tous les utilisateurs authentifiés (`authenticated`) ont un accès total (CRUD) sur toutes les tables de la base de données.
+- **Sécurité** : Ne jamais vérifier si un objet appartient à l'utilisateur (`auth.uid()`). On vérifie seulement que l'utilisateur est connecté.
+- **Supabase** : Utiliser la méthode standard `supabase.from('table').select('*')` sans filtres de sécurité complexes.
+- **Structure** : Toutes les nouvelles fonctionnalités (ajout de stagiaires, création de modules) doivent être accessibles à tous dès qu'ils sont loggués.
