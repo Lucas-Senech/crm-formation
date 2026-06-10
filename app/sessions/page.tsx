@@ -150,6 +150,9 @@ export default function SessionsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h1 className="text-3xl font-bold text-white">Sessions</h1>
         <div className="flex flex-wrap gap-2">
+          <Link href="/attestation-preview">
+            <Button variant="outline">Réglage attestations</Button>
+          </Link>
           <Link href="/emargement-preview">
             <Button variant="outline">Réglage émargement</Button>
           </Link>
