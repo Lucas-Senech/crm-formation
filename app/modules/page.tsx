@@ -13,7 +13,7 @@ interface Module {
   code: string
   titre: string
   duree: number
-  duree_unite?: string
+  duree_unite?: 'heures' | 'minutes'
   prix?: number
   actif: boolean
 }

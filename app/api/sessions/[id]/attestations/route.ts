@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import {
   INSCRIPTION_ATTESTATION_SELECT,
-  InscriptionForAttestation,
   generateAttestationBytes,
+  normalizeInscriptionForAttestation,
   saveAttestationForInscription,
+  unwrapRelation,
 } from '@/lib/attestationService'
 import { mergePdfDocuments } from '@/lib/mergePdfs'
 import { format } from 'date-fns'
@@ -36,7 +37,9 @@ export async function GET(
       return NextResponse.json({ error: 'Session non trouvée' }, { status: 404 })
     }
 
-    const presentInscriptions = ((session.inscriptions || []) as InscriptionForAttestation[])
+    const presentInscriptions = (session.inscriptions || [])
+      .map((inscription) => normalizeInscriptionForAttestation(inscription as Record<string, unknown>))
+      .filter((inscription): inscription is NonNullable<typeof inscription> => inscription !== null)
       .filter((inscription) => inscription.presence_confirmee)
       .sort((a, b) => a.stagiaires.nom.localeCompare(b.stagiaires.nom, 'fr'))
 
@@ -60,7 +63,7 @@ export async function GET(
 
     const mergedPdf = await mergePdfDocuments(pdfBytesList)
     const buffer = Buffer.from(mergedPdf)
-    const moduleCode = session.modules?.code || 'session'
+    const moduleCode = unwrapRelation(session.modules)?.code || 'session'
     const sessionDate = format(new Date(session.date), 'yyyy-MM-dd')
 
     return new NextResponse(buffer, {

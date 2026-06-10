@@ -31,30 +31,75 @@ export const INSCRIPTION_ATTESTATION_SELECT = `
   )
 `
 
+type StagiaireForAttestation = {
+  nom: string
+  prenom: string
+  email?: string
+  fonction?: string | null
+  notes?: string | null
+}
+
+type SessionForAttestation = {
+  date: string
+  client?: string | null
+  adresse?: string | null
+  formateurs?: {
+    nom: string
+    prenom: string
+  } | null
+  modules?: {
+    titre: string
+    code: string
+    duree_validite?: number | null
+  } | null
+}
+
 export interface InscriptionForAttestation {
   id: string
   presence_confirmee: boolean
   attestation_delivree: boolean
-  stagiaires: {
-    nom: string
-    prenom: string
-    email?: string
-    fonction?: string | null
-    notes?: string | null
+  stagiaires: StagiaireForAttestation
+  sessions: SessionForAttestation
+}
+
+export function unwrapRelation<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null
+  return value ?? null
+}
+
+export function normalizeInscriptionForAttestation(
+  inscription: Record<string, unknown>
+): InscriptionForAttestation | null {
+  const stagiaires = unwrapRelation(
+    inscription.stagiaires as StagiaireForAttestation | StagiaireForAttestation[] | null
+  )
+  const sessionsRaw = unwrapRelation(
+    inscription.sessions as
+      | (SessionForAttestation & {
+          formateurs?: SessionForAttestation['formateurs'] | NonNullable<SessionForAttestation['formateurs']>[]
+          modules?: SessionForAttestation['modules'] | NonNullable<SessionForAttestation['modules']>[]
+        })
+      | Array<SessionForAttestation & {
+          formateurs?: SessionForAttestation['formateurs'] | NonNullable<SessionForAttestation['formateurs']>[]
+          modules?: SessionForAttestation['modules'] | NonNullable<SessionForAttestation['modules']>[]
+        }>
+      | null
+  )
+
+  if (!stagiaires?.nom || !sessionsRaw?.date) return null
+
+  const sessions: SessionForAttestation = {
+    ...sessionsRaw,
+    formateurs: unwrapRelation(sessionsRaw.formateurs) ?? null,
+    modules: unwrapRelation(sessionsRaw.modules) ?? null,
   }
-  sessions: {
-    date: string
-    client?: string | null
-    adresse?: string | null
-    formateurs?: {
-      nom: string
-      prenom: string
-    } | null
-    modules?: {
-      titre: string
-      code: string
-      duree_validite?: number | null
-    } | null
+
+  return {
+    id: String(inscription.id),
+    presence_confirmee: Boolean(inscription.presence_confirmee),
+    attestation_delivree: Boolean(inscription.attestation_delivree),
+    stagiaires,
+    sessions,
   }
 }
 

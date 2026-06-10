@@ -48,7 +48,7 @@ export default function AttestationPreviewPage() {
       { playfairFontBytes }
     )
 
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' })
+    const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' })
     const url = URL.createObjectURL(blob)
     setPdfUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev)

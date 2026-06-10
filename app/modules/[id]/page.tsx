@@ -9,6 +9,7 @@ import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { formatSessionStatut } from '@/lib/labels'
 import { formatModuleDureeShort } from '@/lib/moduleUtils'
+import { getRouteParamId } from '@/lib/routeParams'
 import Modal from '@/components/Modal'
 import ModuleForm from '@/components/ModuleForm'
 
@@ -18,7 +19,7 @@ interface Module {
   titre: string
   description?: string
   duree: number
-  duree_unite?: string
+  duree_unite?: 'heures' | 'minutes'
   programme_pdf_url?: string
   programme_ppt_url?: string
   prix?: number
@@ -48,7 +49,7 @@ export default function ModuleDetailPage() {
   useEffect(() => {
     const loadModule = async () => {
       try {
-        const moduleId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+        const moduleId = getRouteParamId(params.id)
         const res = await fetch(`/api/modules/${moduleId}`)
         if (!res.ok) {
           setLoading(false)
@@ -69,7 +70,7 @@ export default function ModuleDetailPage() {
     if (!confirm('Êtes-vous sûr de vouloir supprimer ce module ? Cette action est irréversible et supprimera toutes les sessions associées.')) return
 
     try {
-      const moduleId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const moduleId = getRouteParamId(params.id)
       const res = await fetch(`/api/modules/${moduleId}`, { method: 'DELETE' })
       if (res.ok) {
         router.push('/modules')
@@ -84,7 +85,7 @@ export default function ModuleDetailPage() {
 
   const handleUpdate = async (formData: any) => {
     try {
-      const moduleId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const moduleId = getRouteParamId(params.id)
       const res = await fetch(`/api/modules/${moduleId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

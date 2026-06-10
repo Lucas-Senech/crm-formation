@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { formatModuleDureeShort } from '@/lib/moduleUtils'
+import { getRouteParamId } from '@/lib/routeParams'
 
 interface Stagiaire {
   id: string
@@ -36,7 +37,7 @@ export default function StagiaireDetailPage() {
 
   const loadStagiaire = async () => {
     try {
-      const stagiaireId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const stagiaireId = getRouteParamId(params.id)
       const res = await fetch(`/api/stagiaires/${stagiaireId}`)
       if (!res.ok) {
         setLoading(false)
@@ -61,7 +62,7 @@ export default function StagiaireDetailPage() {
 
   const handleUpdate = async (formData: any) => {
     try {
-      const stagiaireId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const stagiaireId = getRouteParamId(params.id)
       const res = await fetch(`/api/stagiaires/${stagiaireId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -87,7 +88,7 @@ export default function StagiaireDetailPage() {
     if (!confirm('Êtes-vous sûr de vouloir supprimer ce stagiaire ?')) return
 
     try {
-      const stagiaireId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const stagiaireId = getRouteParamId(params.id)
       const res = await fetch(`/api/stagiaires/${stagiaireId}`, { method: 'DELETE' })
       if (res.ok) {
         router.push('/stagiaires')

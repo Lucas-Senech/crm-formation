@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { unwrapRelation } from '@/lib/attestationService'
 
 export async function POST(
   request: NextRequest,
@@ -42,11 +43,15 @@ export async function POST(
       .eq('id', params.id)
       .single()
 
+    const stagiaires = unwrapRelation(inscription?.stagiaires)
+    const sessions = unwrapRelation(inscription?.sessions)
+    const modules = unwrapRelation(sessions?.modules)
+
     // Générer un nom de fichier unique
     const timestamp = Date.now()
-    const stagiaireNom = inscription?.stagiaires?.nom || 'stagiaire'
-    const stagiairePrenom = inscription?.stagiaires?.prenom || ''
-    const moduleCode = inscription?.sessions?.modules?.code || 'formation'
+    const stagiaireNom = stagiaires?.nom || 'stagiaire'
+    const stagiairePrenom = stagiaires?.prenom || ''
+    const moduleCode = modules?.code || 'formation'
     const filename = `attestation-${stagiaireNom}-${stagiairePrenom}-${moduleCode}-${timestamp}.pdf`
 
     // Convertir le fichier en buffer

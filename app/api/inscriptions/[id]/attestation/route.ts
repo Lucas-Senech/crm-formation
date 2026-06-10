@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import {
   INSCRIPTION_ATTESTATION_SELECT,
-  InscriptionForAttestation,
   generateAttestationBytes,
+  normalizeInscriptionForAttestation,
   saveAttestationForInscription,
 } from '@/lib/attestationService'
 
@@ -25,7 +25,14 @@ export async function POST(
       )
     }
 
-    const typedInscription = inscription as InscriptionForAttestation
+    const typedInscription = normalizeInscriptionForAttestation(inscription)
+
+    if (!typedInscription) {
+      return NextResponse.json(
+        { error: 'Données d\'inscription incomplètes' },
+        { status: 500 }
+      )
+    }
 
     if (!typedInscription.presence_confirmee) {
       return NextResponse.json(

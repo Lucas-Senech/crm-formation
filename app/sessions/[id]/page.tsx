@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { SESSION_MAX_PLACES } from '@/lib/sessionConstants'
+import { getRouteParamId } from '@/lib/routeParams'
 
 interface Session {
   id: string
@@ -82,7 +83,7 @@ export default function SessionDetailPage() {
     if (sessionIdOverride) {
       sessionId = sessionIdOverride
     } else {
-      sessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      sessionId = getRouteParamId(params.id)
     }
     
     if (!sessionId) {
@@ -135,7 +136,7 @@ export default function SessionDetailPage() {
 
   useEffect(() => {
     const loadSessionAsync = async () => {
-      const sessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const sessionId = getRouteParamId(params.id)
       if (sessionId) {
         await loadSession(sessionId)
       }
@@ -233,12 +234,12 @@ export default function SessionDetailPage() {
 
   // Extraire les entreprises uniques de la liste actuelle
   const entreprisesUniques = Array.from(
-    new Set(stagiaires.map(s => s.entreprise).filter(Boolean))
+    new Set(stagiaires.map(s => s.entreprise).filter((e): e is string => Boolean(e)))
   ).sort()
 
   const handleAddInscription = async (stagiaireId: string) => {
     // Résoudre params.id
-    const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+    const currentSessionId = getRouteParamId(params.id)
     
     if (!currentSessionId || addingStagiaire) return
     
@@ -284,7 +285,7 @@ export default function SessionDetailPage() {
 
   const handleAddMultipleInscriptions = async () => {
     // Résoudre params.id
-    const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+    const currentSessionId = getRouteParamId(params.id)
     
     if (!currentSessionId || addingMultiple || selectedStagiaires.length === 0) return
     
@@ -382,7 +383,7 @@ export default function SessionDetailPage() {
     setPresences(prev => ({ ...prev, [inscriptionId]: present }))
 
     try {
-      const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const currentSessionId = getRouteParamId(params.id)
       await fetch(`/api/sessions/${currentSessionId}/presences`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -397,12 +398,12 @@ export default function SessionDetailPage() {
   }
 
   const handleGenerateEmargement = async () => {
-    const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+    const currentSessionId = getRouteParamId(params.id)
     window.open(`/api/sessions/${currentSessionId}/emargement`, '_blank')
   }
 
   const handleDownloadAllAttestations = async () => {
-    const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+    const currentSessionId = getRouteParamId(params.id)
     setDownloadingAttestations(true)
 
     try {
@@ -451,7 +452,7 @@ export default function SessionDetailPage() {
       alert('Attestation générée avec succès !')
       
       // Recharger la session
-      const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const currentSessionId = getRouteParamId(params.id)
       await loadSession(currentSessionId)
     } catch (error) {
       console.error('Erreur génération attestation:', error)
@@ -490,7 +491,7 @@ export default function SessionDetailPage() {
     if (!session) return
 
     try {
-      const currentSessionId = session.id || (typeof params.id === 'string' ? params.id : await Promise.resolve(params.id))
+      const currentSessionId = session.id || (getRouteParamId(params.id))
       const res = await fetch(`/api/sessions/${currentSessionId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -519,7 +520,7 @@ export default function SessionDetailPage() {
     }
 
     try {
-      const currentSessionId = session.id || (typeof params.id === 'string' ? params.id : await Promise.resolve(params.id))
+      const currentSessionId = session.id || (getRouteParamId(params.id))
       const res = await fetch(`/api/sessions/${currentSessionId}`, {
         method: 'DELETE',
       })
@@ -555,7 +556,7 @@ export default function SessionDetailPage() {
 
       // Recharger la session pour mettre à jour les inscriptions
       // Utiliser l'ID de session actuel
-      const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+      const currentSessionId = getRouteParamId(params.id)
       const updatedSession = await loadSession(currentSessionId)
       
       if (!updatedSession) {
@@ -615,7 +616,7 @@ export default function SessionDetailPage() {
     }
 
     try {
-      const currentSessionId = session.id || (typeof params.id === 'string' ? params.id : await Promise.resolve(params.id))
+      const currentSessionId = session.id || (getRouteParamId(params.id))
       const body = {
         module_id: session.module_id || session.modules?.id || '',
         date: session.date,
@@ -822,7 +823,7 @@ export default function SessionDetailPage() {
                   onClick={async () => {
                     try {
                       // S'assurer d'avoir les dernières données de session
-                      const currentSessionId = typeof params.id === 'string' ? params.id : await Promise.resolve(params.id)
+                      const currentSessionId = getRouteParamId(params.id)
                       const sessionRes = await fetch(`/api/sessions/${currentSessionId}`)
                       const sessionData = await sessionRes.json()
                       const currentSession = sessionData.session
@@ -1103,10 +1104,10 @@ export default function SessionDetailPage() {
                               }}
                               className="hidden"
                             />
-                            <Button variant="outline" className="text-xs" as="span">
+                            <span className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-medium bg-transparent text-white border border-white hover:bg-white/10 cursor-pointer">
                               <Upload size={14} className="mr-1 text-ringenwald-red" />
                               Upload attestation
-                            </Button>
+                            </span>
                           </label>
                         </>
                       ) : (
