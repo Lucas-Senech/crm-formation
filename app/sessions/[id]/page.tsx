@@ -9,7 +9,6 @@ import SessionForm from '@/components/SessionForm'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { SESSION_MAX_PLACES } from '@/lib/sessionConstants'
 import { getRouteParamId } from '@/lib/routeParams'
 
 interface Session {
@@ -1164,7 +1163,7 @@ export default function SessionDetailPage() {
               client: session.client || '',
               adresse: session.adresse || '',
               formateur_id: session.formateur_id || session.formateurs?.id || '',
-              places_max: session.places_max || SESSION_MAX_PLACES,
+              places_max: session.places_max,
               statut: session.statut || 'planifiee',
               notes: session.notes || '',
             }}

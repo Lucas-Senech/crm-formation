@@ -1,7 +1,8 @@
-export const SESSION_MAX_PLACES = 12
+export const SESSION_MAX_PLACES = 20
+export const SESSION_DEFAULT_PLACES = 12
 
 export function clampSessionPlaces(places: number | null | undefined): number {
-  const value = places ?? SESSION_MAX_PLACES
+  const value = places ?? SESSION_DEFAULT_PLACES
   return Math.min(SESSION_MAX_PLACES, Math.max(1, value))
 }
 
