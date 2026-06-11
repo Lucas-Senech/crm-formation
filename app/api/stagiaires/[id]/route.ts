@@ -84,25 +84,28 @@ export async function PUT(
     const { nom, prenom, email, date_naissance, sexe, telephone, niveau_etude, entreprise, fonction, notes } = body
 
     // Validation
-    if (!nom || !prenom || !email || !fonction) {
+    if (!nom || !prenom) {
       return NextResponse.json(
-        { error: 'Les champs nom, prénom, email et fonction sont requis' },
+        { error: 'Les champs nom et prénom sont requis' },
         { status: 400 }
       )
     }
+
+    const emailNormalized = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null
+    const fonctionNormalized = typeof fonction === 'string' && fonction.trim() ? fonction.trim() : null
 
     const { data, error } = await supabaseAdmin
       .from('stagiaires')
       .update({
         nom,
         prenom,
-        email,
+        email: emailNormalized,
         date_naissance: date_naissance || null,
         sexe: sexe || null,
         telephone: telephone || null,
         niveau_etude: niveau_etude || null,
         entreprise: normalizeEntreprise(entreprise),
-        fonction,
+        fonction: fonctionNormalized,
         notes: notes || null,
       })
       .eq('id', params.id)

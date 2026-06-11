@@ -76,11 +76,10 @@ export default function StagiaireForm({ initialData, onSubmit, onCancel }: Stagi
         </div>
         <div>
           <label className="block text-sm font-medium text-text-secondary mb-1">
-            Email *
+            Email
           </label>
           <input
             type="email"
-            required
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
@@ -147,11 +146,10 @@ export default function StagiaireForm({ initialData, onSubmit, onCancel }: Stagi
         </div>
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-text-secondary mb-1">
-            Fonction *
+            Fonction
           </label>
           <input
             type="text"
-            required
             value={formData.fonction}
             onChange={(e) => setFormData({ ...formData, fonction: e.target.value })}
             className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
