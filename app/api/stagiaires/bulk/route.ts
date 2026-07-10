@@ -263,7 +263,7 @@ export async function POST(request: NextRequest) {
         niveau_etude: getValue(normalized, ['niveau_etude']) || getValue(s, ['niveau_etude', 'Niveau d\'étude', 'niveau']) || null,
         entreprise: normalizeEntreprise(
           getValue(normalized, ['entreprise']) || getValue(s, ['entreprise', 'Entreprise', 'company', 'Company', 'Raison sociale', 'raison_sociale'])
-        ),
+        ) || 'Non spécifié',
         fonction: fonctionClean,
         notes: getValue(normalized, ['notes']) || getValue(s, ['notes', 'Notes', 'note', 'Note']) || null,
       }

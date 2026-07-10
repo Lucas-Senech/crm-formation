@@ -104,7 +104,7 @@ export async function PUT(
         sexe: sexe || null,
         telephone: telephone || null,
         niveau_etude: niveau_etude || null,
-        entreprise: normalizeEntreprise(entreprise),
+        entreprise: normalizeEntreprise(entreprise) || 'Non spécifié',
         fonction: fonctionNormalized,
         notes: notes || null,
       })
