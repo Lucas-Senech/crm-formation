@@ -2,9 +2,9 @@
 
 import { useState, useRef } from 'react'
 import { Upload } from 'lucide-react'
-import * as XLSX from 'xlsx'
 import Modal from './Modal'
 import Button from './Button'
+import { parseImportFile } from '@/lib/csvStagiaires'
 
 interface ImportCSVModalProps {
   isOpen: boolean
@@ -29,89 +29,30 @@ export default function ImportCSVModal({ isOpen, onClose, onImport }: ImportCSVM
 
     setIsProcessing(true)
     try {
-      const reader = new FileReader()
-      reader.onload = async (e) => {
-        try {
-          const data = new Uint8Array(e.target?.result as ArrayBuffer)
-          const workbook = XLSX.read(data, { type: 'array' })
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
-          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { 
-            defval: null, // Utiliser null pour les cellules vides
-            raw: false // Convertir les valeurs en strings
-          })
-          
-          // Normaliser les clés des objets (insensible à la casse, accents, espaces)
-          const normalizedData = jsonData.map((row: any) => {
-            const normalized: any = {}
-            Object.keys(row).forEach(key => {
-              if (key) {
-                // Normaliser la clé : minuscules, supprimer accents, remplacer espaces par underscores
-                const normalizedKey = key
-                  .toLowerCase()
-                  .normalize('NFD')
-                  .replace(/[\u0300-\u036f]/g, '')
-                  .trim()
-                  .replace(/\s+/g, '_')
-                  .replace(/[^a-z0-9_]/g, '')
-                
-                // Mapping des variantes courantes
-                const mapping: Record<string, string> = {
-                  'nom': 'nom',
-                  'name': 'nom',
-                  'lastname': 'nom',
-                  'prenom': 'prenom',
-                  'firstname': 'prenom',
-                  'email': 'email',
-                  'mail': 'email',
-                  'courriel': 'email',
-                  'telephone': 'telephone',
-                  'tel': 'telephone',
-                  'phone': 'telephone',
-                  'portable': 'telephone',
-                  'mobile': 'telephone',
-                  'entreprise': 'entreprise',
-                  'company': 'entreprise',
-                  'societe': 'entreprise',
-                  'fonction': 'fonction',
-                  'poste': 'fonction',
-                  'job': 'fonction',
-                  'date_naissance': 'date_naissance',
-                  'naissance': 'date_naissance',
-                  'birthdate': 'date_naissance',
-                  'sexe': 'sexe',
-                  'gender': 'sexe',
-                  'niveau_etude': 'niveau_etude',
-                  'niveau': 'niveau_etude',
-                  'education': 'niveau_etude',
-                  'notes': 'notes',
-                  'note': 'notes',
-                  'commentaire': 'notes',
-                  'comment': 'notes',
-                }
-                
-                normalized[mapping[normalizedKey] || normalizedKey] = row[key]
-              }
-            })
-            return normalized
-          })
-          
-          await onImport(normalizedData)
-          setFile(null)
-          if (fileInputRef.current) {
-            fileInputRef.current.value = ''
-          }
-          onClose()
-        } catch (error) {
-          console.error('Erreur lors du traitement du fichier:', error)
-          alert('Erreur lors du traitement du fichier. Vérifiez le format.')
-        } finally {
-          setIsProcessing(false)
-        }
+      const rows = await parseImportFile(file)
+      if (!rows.length) {
+        alert('Aucune ligne trouvée dans le fichier.')
+        return
       }
-      reader.readAsArrayBuffer(file)
+
+      const valid = rows.filter((row) => row.nom && row.prenom)
+      if (!valid.length) {
+        alert(
+          'Aucune ligne avec nom et prénom valides. Vérifiez que votre fichier contient bien les colonnes « Nom » et « Prénom ».'
+        )
+        return
+      }
+
+      await onImport(valid)
+      setFile(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+      onClose()
     } catch (error) {
-      console.error('Erreur lors de l\'import:', error)
-      alert('Erreur lors de l\'import du fichier.')
+      console.error('Erreur lors du traitement du fichier:', error)
+      alert('Erreur lors du traitement du fichier. Vérifiez le format.')
+    } finally {
       setIsProcessing(false)
     }
   }
@@ -134,14 +75,15 @@ export default function ImportCSVModal({ isOpen, onClose, onImport }: ImportCSVM
     >
       <div className="space-y-4">
         <p className="text-text-secondary text-sm">
-          Sélectionnez un fichier CSV ou Excel contenant les données des stagiaires.
-          Les colonnes attendues : nom, prenom, email, telephone, entreprise, fonction
+          Sélectionnez un fichier CSV (point-virgule ou virgule) ou Excel. Colonnes reconnues : Nom,
+          Prénom, Email, Fonction, Raison sociale, Date de naissance… Seuls le nom et le prénom sont
+          obligatoires.
         </p>
         <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv,.xlsx,.xls"
+            accept=".csv,.xlsx,.xls,text/csv,application/csv"
             onChange={handleFileChange}
             className="hidden"
             id="file-upload"

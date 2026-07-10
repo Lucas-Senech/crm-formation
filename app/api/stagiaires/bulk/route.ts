@@ -17,8 +17,9 @@ function normalizeKey(key: string): string {
     'nom': 'nom',
     'name': 'nom',
     'lastname': 'nom',
+    'nom_de_famille': 'nom',
     'prenom': 'prenom',
-    'prenom_nom': 'prenom', // Si les colonnes sont inversées
+    'prenom_nom': 'prenom',
     'firstname': 'prenom',
     'email': 'email',
     'mail': 'email',
@@ -31,6 +32,7 @@ function normalizeKey(key: string): string {
     'entreprise': 'entreprise',
     'company': 'entreprise',
     'societe': 'entreprise',
+    'raison_sociale': 'entreprise',
     'fonction': 'fonction',
     'poste': 'fonction',
     'job': 'fonction',
@@ -207,10 +209,10 @@ export async function POST(request: NextRequest) {
       const nom = getValue(normalized, ['nom']) || getValue(s, ['nom', 'Nom', 'NOM', 'name', 'Name']) || ''
       const prenom = getValue(normalized, ['prenom']) || getValue(s, ['prenom', 'Prénom', 'PRENOM', 'firstname', 'Firstname']) || ''
       const email = getValue(normalized, ['email']) || getValue(s, ['email', 'Email', 'EMAIL', 'mail', 'Mail']) || ''
-      const fonction = getValue(normalized, ['fonction']) || getValue(s, ['fonction', 'Fonction', 'poste', 'Poste', 'job', 'Job']) || 'Non spécifié'
+      const fonction = getValue(normalized, ['fonction']) || getValue(s, ['fonction', 'Fonction', 'poste', 'Poste', 'job', 'Job']) || ''
       
-      // Nettoyer et valider l'email
-      const emailClean = typeof email === 'string' ? email.trim().toLowerCase() : ''
+      const emailClean = typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null
+      const fonctionClean = typeof fonction === 'string' && fonction.trim() ? fonction.trim() : null
       
       // Traiter la date de naissance si présente - chercher dans toutes les variantes possibles
       let dateNaissance = getValue(normalized, ['date_naissance']) || 
@@ -260,28 +262,26 @@ export async function POST(request: NextRequest) {
         telephone: getValue(normalized, ['telephone']) || getValue(s, ['telephone', 'Téléphone', 'TEL', 'tel', 'Tel', 'phone', 'Phone']) || null,
         niveau_etude: getValue(normalized, ['niveau_etude']) || getValue(s, ['niveau_etude', 'Niveau d\'étude', 'niveau']) || null,
         entreprise: normalizeEntreprise(
-          getValue(normalized, ['entreprise']) || getValue(s, ['entreprise', 'Entreprise', 'company', 'Company'])
+          getValue(normalized, ['entreprise']) || getValue(s, ['entreprise', 'Entreprise', 'company', 'Company', 'Raison sociale', 'raison_sociale'])
         ),
-        fonction: typeof fonction === 'string' ? fonction.trim() : 'Non spécifié',
+        fonction: fonctionClean,
         notes: getValue(normalized, ['notes']) || getValue(s, ['notes', 'Notes', 'note', 'Note']) || null,
       }
     })
 
     // Validation des champs requis avec messages d'erreur détaillés
     const invalidIndex = stagiairesToInsert.findIndex(
-      (s) => !s.nom || !s.prenom || !s.email || !s.fonction
+      (s) => !s.nom || !s.prenom
     )
     if (invalidIndex !== -1) {
       const invalid = stagiairesToInsert[invalidIndex]
       const missingFields = []
       if (!invalid.nom) missingFields.push('nom')
       if (!invalid.prenom) missingFields.push('prenom')
-      if (!invalid.email) missingFields.push('email')
-      if (!invalid.fonction) missingFields.push('fonction')
       
       return NextResponse.json(
         { 
-          error: `Ligne ${invalidIndex + 1}: Les champs suivants sont manquants ou invalides: ${missingFields.join(', ')}. Vérifiez que les colonnes de votre fichier sont correctement nommées (nom, prenom, email, fonction).` 
+          error: `Ligne ${invalidIndex + 1}: Les champs suivants sont manquants ou invalides: ${missingFields.join(', ')}. Vérifiez que les colonnes de votre fichier sont correctement nommées (nom, prenom).` 
         },
         { status: 400 }
       )

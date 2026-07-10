@@ -70,7 +70,6 @@ const COLUMN_MAPPING: Record<string, string> = {
   lastname: 'nom',
   nomdefamille: 'nom',
   nom_de_famille: 'nom',
-  nom_contact: 'nom',
   prenom: 'prenom',
   firstname: 'prenom',
   prenomnom: 'prenom',
@@ -104,6 +103,65 @@ const COLUMN_MAPPING: Record<string, string> = {
   note: 'notes',
   commentaire: 'notes',
   comment: 'notes',
+}
+
+/** Normalise les clés d'une ligne importée (Excel ou objet brut) */
+export function normalizeImportRowKeys(row: Record<string, unknown>): Record<string, string> {
+  const normalized: Record<string, string> = {}
+  Object.keys(row).forEach((key) => {
+    if (!key) return
+    const normalizedKey = normalizeKey(key)
+    const targetKey = COLUMN_MAPPING[normalizedKey] ?? normalizedKey
+    const value = row[key]
+    if (value == null) return
+    const str = String(value).trim()
+    if (str !== '') normalized[targetKey] = str
+  })
+  return normalized
+}
+
+async function readCSVText(file: File): Promise<string> {
+  let text = await file.text()
+  if (!text.trim()) return text
+  const rows = parseCSVString(text)
+  const hasValidRows = rows.some((r) => r.nom && r.prenom)
+  if (!hasValidRows && rows.length > 0) {
+    try {
+      text = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result ?? ''))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsText(file, 'ISO-8859-1')
+      })
+    } catch {
+      // garder le texte UTF-8
+    }
+  }
+  return text
+}
+
+/** Lit un fichier CSV ou Excel et retourne des lignes normalisées */
+export async function parseImportFile(file: File): Promise<Record<string, string>[]> {
+  const isCSV =
+    file.name.toLowerCase().endsWith('.csv') ||
+    file.type === 'text/csv' ||
+    file.type === 'application/csv'
+
+  if (isCSV) {
+    const text = await readCSVText(file)
+    return parseCSVString(text)
+  }
+
+  const XLSX = await import('xlsx')
+  const buffer = await file.arrayBuffer()
+  const workbook = XLSX.read(buffer, { type: 'array' })
+  const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
+  const jsonData = XLSX.utils.sheet_to_json(firstSheet, {
+    defval: null,
+    raw: false,
+  }) as Record<string, unknown>[]
+
+  return jsonData.map((row) => normalizeImportRowKeys(row))
 }
 
 function normalizeKey(key: string): string {
