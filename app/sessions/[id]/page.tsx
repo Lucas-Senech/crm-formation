@@ -2,14 +2,21 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Edit, Trash2, Download, Upload, Search, UserPlus, X, UserMinus } from 'lucide-react'
+import { ArrowLeft, Edit, Trash2, Download, Upload, Search, UserPlus, X, UserMinus, FileSpreadsheet } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
+import ImportCSVToSessionModal from '@/components/ImportCSVToSessionModal'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { getRouteParamId } from '@/lib/routeParams'
+import {
+  clampSessionPlaces,
+  countOccupiedInscriptions,
+  getPlacesRestantes,
+  SESSION_MAX_PLACES,
+} from '@/lib/sessionConstants'
 
 interface Session {
   id: string
@@ -75,6 +82,7 @@ export default function SessionDetailPage() {
   // États pour la modification
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [modules, setModules] = useState<Array<{ id: string; titre: string; code: string }>>([])
+  const [isImportCSVOpen, setIsImportCSVOpen] = useState(false)
 
   const loadSession = async (sessionIdOverride?: string) => {
     // Utiliser l'ID fourni ou résoudre params.id
@@ -203,32 +211,62 @@ export default function SessionDetailPage() {
   }, [session?.inscriptions?.length, showAddStagiaire])
 
   const handleToggleStagiaire = (stagiaire: Stagiaire) => {
-    setSelectedStagiaires(prev => {
-      const isSelected = prev.find(s => s.id === stagiaire.id)
-      if (isSelected) {
-        return prev.filter(s => s.id !== stagiaire.id)
-      } else {
-        return [...prev, stagiaire]
-      }
-    })
+    const isSelected = selectedStagiaires.find((s) => s.id === stagiaire.id)
+    if (isSelected) {
+      setSelectedStagiaires((prev) => prev.filter((s) => s.id !== stagiaire.id))
+      return
+    }
+
+    if (!session) return
+
+    const slotsForSelection = getPlacesRestantes(session) - selectedStagiaires.length
+    if (slotsForSelection <= 0) {
+      alert(`Limite atteinte : ${SESSION_MAX_PLACES} stagiaires maximum par session.`)
+      return
+    }
+
+    setSelectedStagiaires((prev) => [...prev, stagiaire])
+  }
+
+  const addStagiairesToSelection = (candidates: Stagiaire[]) => {
+    if (!session) return
+
+    const slotsForSelection = getPlacesRestantes(session) - selectedStagiaires.length
+    if (slotsForSelection <= 0) {
+      alert(`Limite atteinte : ${SESSION_MAX_PLACES} stagiaires maximum par session.`)
+      return
+    }
+
+    const newSelected = candidates
+      .filter((s) => !selectedStagiaires.find((sel) => sel.id === s.id))
+      .slice(0, slotsForSelection)
+
+    if (newSelected.length === 0) return
+
+    const availableCount = candidates.filter(
+      (s) => !selectedStagiaires.find((sel) => sel.id === s.id)
+    ).length
+    if (newSelected.length < availableCount) {
+      alert(
+        `Sélection limitée à ${newSelected.length} place(s) restante(s) sur ${clampSessionPlaces(session.places_max)}.`
+      )
+    }
+
+    setSelectedStagiaires((prev) => [...prev, ...newSelected])
   }
 
   const handleSelectAllFromList = () => {
-    const newSelected = stagiaires.filter(s => 
-      !selectedStagiaires.find(sel => sel.id === s.id)
-    )
-    setSelectedStagiaires(prev => [...prev, ...newSelected])
+    addStagiairesToSelection(stagiaires)
   }
 
   const handleSelectByEntreprise = () => {
     if (!searchEntreprise.trim()) return
-    
+
     const entrepriseLower = searchEntreprise.toLowerCase().trim()
-    const stagiairesEntreprise = stagiaires.filter(
-      s => s.entreprise?.toLowerCase().includes(entrepriseLower) &&
-      !selectedStagiaires.find(sel => sel.id === s.id)
+    const stagiairesEntreprise = stagiaires.filter((s) =>
+      s.entreprise?.toLowerCase().includes(entrepriseLower)
     )
-    setSelectedStagiaires(prev => [...prev, ...stagiairesEntreprise])
+    addStagiairesToSelection(stagiairesEntreprise)
   }
 
   // Extraire les entreprises uniques de la liste actuelle
@@ -241,6 +279,11 @@ export default function SessionDetailPage() {
     const currentSessionId = getRouteParamId(params.id)
     
     if (!currentSessionId || addingStagiaire) return
+
+    if (session && getPlacesRestantes(session) <= 0) {
+      alert(`Aucune place disponible (${clampSessionPlaces(session.places_max)} stagiaires maximum).`)
+      return
+    }
     
     setAddingStagiaire(stagiaireId)
     try {
@@ -289,29 +332,10 @@ export default function SessionDetailPage() {
     if (!currentSessionId || addingMultiple || selectedStagiaires.length === 0) return
     
     // Vérifier les places disponibles avant d'inscrire
-    try {
-      const sessionRes = await fetch(`/api/sessions/${currentSessionId}`)
-      if (!sessionRes.ok) {
-        const errorData = await sessionRes.json().catch(() => ({ error: 'Erreur lors de la récupération' }))
-        alert(errorData.error || 'Erreur lors de la récupération de la session')
-        return
-      }
-      const sessionData = await sessionRes.json()
-      const currentSession = sessionData.session
-
-      if (!currentSession) {
-        alert('Session non trouvée')
-        return
-      }
-
-      // Vérifier si on a assez de places
-      if (currentSession.places_disponibles < selectedStagiaires.length) {
-        alert(`Il ne reste que ${currentSession.places_disponibles} place${currentSession.places_disponibles !== 1 ? 's' : ''} disponible${currentSession.places_disponibles !== 1 ? 's' : ''} sur ${currentSession.places_max}. Vous essayez d'inscrire ${selectedStagiaires.length} stagiaire${selectedStagiaires.length !== 1 ? 's' : ''}.`)
-        return
-      }
-    } catch (error) {
-      console.error('Erreur vérification places:', error)
-      alert('Erreur lors de la vérification des places disponibles')
+    if (session && getPlacesRestantes(session) < selectedStagiaires.length) {
+      alert(
+        `Places insuffisantes : ${getPlacesRestantes(session)} disponible(s) pour ${selectedStagiaires.length} stagiaire(s).`
+      )
       return
     }
     
@@ -667,6 +691,13 @@ export default function SessionDetailPage() {
     (inscription) => presences[inscription.id] ?? inscription.presence_confirmee
   ).length
 
+  const placesMax = clampSessionPlaces(session.places_max)
+  const inscriptionsActives = countOccupiedInscriptions(session.inscriptions)
+  const placesRestantes = getPlacesRestantes(session)
+  const sessionComplet = placesRestantes <= 0
+  const sessionTerminee = session.statut === 'terminee' || session.statut === 'annulee'
+  const inscriptionOuverte = !sessionTerminee && !sessionComplet
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -745,7 +776,13 @@ export default function SessionDetailPage() {
           <div>
             <h3 className="text-sm font-medium text-text-secondary mb-2">Places</h3>
             <p className="text-text-primary">
-              {session.places_disponibles} place{session.places_disponibles !== 1 ? 's' : ''}/{session.places_max} place{session.places_max !== 1 ? 's' : ''}
+              {inscriptionsActives} inscrit{inscriptionsActives !== 1 ? 's' : ''} / {placesMax} maximum
+              {placesRestantes > 0 && (
+                <span className="text-accent"> — {placesRestantes} place{placesRestantes !== 1 ? 's' : ''} restante{placesRestantes !== 1 ? 's' : ''}</span>
+              )}
+              {sessionComplet && (
+                <span className="text-ringenwald-red"> — session complète</span>
+              )}
             </p>
           </div>
           {session.modules?.programme_ppt_url && (
@@ -777,20 +814,51 @@ export default function SessionDetailPage() {
             <h2 className="text-xl font-semibold text-accent">Ajouter des stagiaires</h2>
             <p className="text-xs text-text-secondary mt-1">
               Recherchez et inscrivez des stagiaires à cette session
+              {' — '}
+              <span className={sessionComplet ? 'text-ringenwald-red font-medium' : 'text-accent'}>
+                {inscriptionsActives}/{placesMax} inscrit{inscriptionsActives !== 1 ? 's' : ''}
+                {sessionComplet
+                  ? ' (limite atteinte)'
+                  : `, ${placesRestantes} place${placesRestantes !== 1 ? 's' : ''} restante${placesRestantes !== 1 ? 's' : ''}`}
+              </span>
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setShowAddStagiaire(!showAddStagiaire)}
-          >
-            <UserPlus size={18} className="mr-2 text-ringenwald-red" />
-            {showAddStagiaire ? 'Masquer' : 'Ajouter des stagiaires'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowAddStagiaire(!showAddStagiaire)}
+              disabled={sessionTerminee}
+            >
+              <UserPlus size={18} className="mr-2 text-ringenwald-red" />
+              {showAddStagiaire ? 'Masquer' : 'Ajouter des stagiaires'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsImportCSVOpen(true)}
+              disabled={!inscriptionOuverte}
+              title={
+                sessionComplet
+                  ? `Limite de ${placesMax} stagiaires atteinte`
+                  : undefined
+              }
+              aria-label="Importer un CSV pour inscrire des stagiaires"
+            >
+              <FileSpreadsheet size={18} className="mr-2 text-accent" />
+              Importer un CSV
+            </Button>
+          </div>
         </div>
 
         {showAddStagiaire && (
           <div className="space-y-4">
+            {sessionComplet && (
+              <p className="text-sm text-ringenwald-red bg-ringenwald-red/10 border border-ringenwald-red/30 rounded-lg px-4 py-3">
+                Cette session a atteint sa capacité maximale de {placesMax} stagiaire{placesMax !== 1 ? 's' : ''}.
+                Retirez un stagiaire ou augmentez le nombre de places dans les paramètres de la session.
+              </p>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary" size={20} />
@@ -857,7 +925,7 @@ export default function SessionDetailPage() {
                     <Button
                       variant="outline"
                       onClick={handleAddMultipleInscriptions}
-                      disabled={addingMultiple}
+                      disabled={addingMultiple || !inscriptionOuverte}
                       className="text-xs"
                     >
                       {addingMultiple ? (
@@ -938,10 +1006,9 @@ export default function SessionDetailPage() {
                               setSearchEntreprise(entreprise)
                               setTimeout(() => {
                                 const stagiairesEntreprise = stagiaires.filter(
-                                  s => s.entreprise === entreprise &&
-                                  !selectedStagiaires.find(sel => sel.id === s.id)
+                                  (s) => s.entreprise === entreprise
                                 )
-                                setSelectedStagiaires(prev => [...prev, ...stagiairesEntreprise])
+                                addStagiairesToSelection(stagiairesEntreprise)
                               }, 100)
                             }}
                             className="text-xs text-accent hover:text-accent-hover transition-colors px-2 py-1 border border-accent/30 rounded hover:bg-accent/10"
@@ -968,7 +1035,8 @@ export default function SessionDetailPage() {
                             type="checkbox"
                             checked={!!isSelected}
                             onChange={() => handleToggleStagiaire(stagiaire)}
-                            className="w-4 h-4 text-accent bg-background border-border rounded focus:ring-accent cursor-pointer"
+                            disabled={!inscriptionOuverte && !isSelected}
+                            className="w-4 h-4 text-accent bg-background border-border rounded focus:ring-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           />
                           <div className="flex-1">
                             <p className="font-medium text-text-primary">
@@ -986,7 +1054,11 @@ export default function SessionDetailPage() {
                         <Button
                           variant="outline"
                           onClick={() => handleAddInscription(stagiaire.id)}
-                          disabled={addingStagiaire === stagiaire.id || !!isSelected}
+                          disabled={
+                            addingStagiaire === stagiaire.id ||
+                            !!isSelected ||
+                            !inscriptionOuverte
+                          }
                           className="ml-3 text-xs"
                         >
                           {addingStagiaire === stagiaire.id ? (
@@ -1173,6 +1245,15 @@ export default function SessionDetailPage() {
           />
         )}
       </Modal>
+
+      <ImportCSVToSessionModal
+        isOpen={isImportCSVOpen}
+        onClose={() => setIsImportCSVOpen(false)}
+        sessionId={session.id}
+        placesMax={placesMax}
+        placesRestantes={placesRestantes}
+        onSuccess={() => loadSession()}
+      />
     </div>
   )
 }

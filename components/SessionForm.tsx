@@ -142,7 +142,7 @@ export default function SessionForm({ initialData, modules, onSubmit, onCancel }
         </div>
         <div>
           <label className="block text-sm font-medium text-text-secondary mb-1">
-            Places maximum *
+            Stagiaires admissibles (maximum {SESSION_MAX_PLACES}) *
           </label>
           <input
             type="number"

@@ -11,6 +11,8 @@ interface ImportCSVToSessionModalProps {
   isOpen: boolean
   onClose: () => void
   sessionId: string
+  placesMax?: number
+  placesRestantes?: number
   onSuccess: () => void
 }
 
@@ -18,6 +20,8 @@ export default function ImportCSVToSessionModal({
   isOpen,
   onClose,
   sessionId,
+  placesMax = 20,
+  placesRestantes,
   onSuccess,
 }: ImportCSVToSessionModalProps) {
   const { showToast } = useToast()
@@ -162,6 +166,16 @@ export default function ImportCSVToSessionModal({
       <div className="space-y-4">
         <p className="text-text-secondary text-sm">
           Choisissez un fichier CSV (nom, prénom, email, fonction…). Les stagiaires seront créés s’ils n’existent pas, puis inscrits à cette session.
+          {placesRestantes != null && (
+            <>
+              {' '}
+              <span className={placesRestantes <= 0 ? 'text-ringenwald-red' : 'text-accent'}>
+                {placesRestantes <= 0
+                  ? `Limite atteinte (${placesMax} stagiaires maximum).`
+                  : `${placesRestantes} place${placesRestantes !== 1 ? 's' : ''} restante${placesRestantes !== 1 ? 's' : ''} sur ${placesMax}.`}
+              </span>
+            </>
+          )}
         </p>
         <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
           <input
