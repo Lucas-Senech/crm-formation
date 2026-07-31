@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { createEvaluationToken } from '@/lib/evaluationToken'
 
 /** Corps attendu : tableau de stagiaires (même format que l'import CSV stagiaires). */
 export async function POST(
@@ -125,6 +126,7 @@ export async function POST(
           session_id: sessionId,
           stagiaire_id: stagiaireId,
           statut: 'inscrit',
+          token_evaluation: createEvaluationToken(),
         })
 
       if (insError) {

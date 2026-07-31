@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, BookOpen, Calendar } from 'lucide-react'
+import { LayoutDashboard, Users, BookOpen, Calendar, MessageSquareText } from 'lucide-react'
 import clsx from 'clsx'
 
 export default function Navigation() {
@@ -13,6 +13,7 @@ export default function Navigation() {
     { href: '/stagiaires', label: 'Stagiaires', icon: Users },
     { href: '/modules', label: 'Modules', icon: BookOpen },
     { href: '/sessions', label: 'Sessions', icon: Calendar },
+    { href: '/evaluations', label: 'Retours', icon: MessageSquareText },
   ]
 
   return (

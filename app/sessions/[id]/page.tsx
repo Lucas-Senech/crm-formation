@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Edit, Trash2, Download, Upload, Search, UserPlus, X, UserMinus, FileSpreadsheet } from 'lucide-react'
+import { ArrowLeft, Edit, Trash2, Download, Upload, Search, UserPlus, X, UserMinus, FileSpreadsheet, QrCode } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
 import ImportCSVToSessionModal from '@/components/ImportCSVToSessionModal'
+import QuestionnaireQrModal from '@/components/QuestionnaireQrModal'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -45,6 +46,8 @@ interface Session {
     statut: string
     presence_confirmee: boolean
     attestation_delivree: boolean
+    questionnaire_submitted_at?: string | null
+    evaluation?: number | null
     stagiaires?: {
       nom: string
       prenom: string
@@ -83,6 +86,7 @@ export default function SessionDetailPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [modules, setModules] = useState<Array<{ id: string; titre: string; code: string }>>([])
   const [isImportCSVOpen, setIsImportCSVOpen] = useState(false)
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false)
 
   const loadSession = async (sessionIdOverride?: string) => {
     // Utiliser l'ID fourni ou résoudre params.id
@@ -471,10 +475,7 @@ export default function SessionDetailPage() {
         return
       }
 
-      const data = await res.json()
       alert('Attestation générée avec succès !')
-      
-      // Recharger la session
       const currentSessionId = getRouteParamId(params.id)
       await loadSession(currentSessionId)
     } catch (error) {
@@ -697,6 +698,8 @@ export default function SessionDetailPage() {
   const sessionComplet = placesRestantes <= 0
   const sessionTerminee = session.statut === 'terminee' || session.statut === 'annulee'
   const inscriptionOuverte = !sessionTerminee && !sessionComplet
+  const retoursQuestionnaireCount =
+    session.inscriptions?.filter((i) => i.questionnaire_submitted_at).length ?? 0
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -715,15 +718,6 @@ export default function SessionDetailPage() {
           >
             <Download size={18} className="mr-2 text-ringenwald-red" />
             Feuille d'émargement
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleDownloadAllAttestations}
-            disabled={downloadingAttestations || presentCount === 0}
-            className="w-full sm:w-auto"
-          >
-            <Download size={18} className="mr-2 text-accent" />
-            {downloadingAttestations ? 'Génération...' : 'Dossier Attestations'}
           </Button>
           <Button
             variant="outline"
@@ -1104,6 +1098,31 @@ export default function SessionDetailPage() {
         )}
       </div>
 
+      {/* Questionnaire de satisfaction (QR code) */}
+      {session.inscriptions && session.inscriptions.length > 0 && (
+        <div className="bg-card border border-accent/20 rounded-lg p-6 mb-6 shadow-lg shadow-accent/5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold text-accent">Questionnaire de satisfaction</h2>
+              <p className="text-xs text-text-secondary mt-1">
+                QR code unique pour la session · {retoursQuestionnaireCount}/{session.inscriptions.length}{' '}
+                retour{retoursQuestionnaireCount !== 1 ? 's' : ''} reçu
+                {retoursQuestionnaireCount !== 1 ? 's' : ''}
+                {' '}— export Excel depuis la page Retours
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              className="text-xs shrink-0"
+              onClick={() => setIsQrModalOpen(true)}
+            >
+              <QrCode size={16} className="mr-1.5 text-ringenwald-red" />
+              QR code fin de formation
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Inscriptions et présences */}
       <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -1253,6 +1272,13 @@ export default function SessionDetailPage() {
         placesMax={placesMax}
         placesRestantes={placesRestantes}
         onSuccess={() => loadSession()}
+      />
+
+      <QuestionnaireQrModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        sessionId={session.id}
+        sessionLabel={`${session.modules?.code ?? ''} — ${session.client}`}
       />
     </div>
   )

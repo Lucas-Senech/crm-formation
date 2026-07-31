@@ -38,7 +38,7 @@ export async function middleware(req: NextRequest) {
   // Routes publiques (pas d'auth obligatoire)
   const isPublicRoute =
     pathname.startsWith('/login') ||
-    pathname.startsWith('/evaluation') ||
+    pathname.startsWith('/evaluation/') ||
     pathname.startsWith('/api/evaluations') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon') ||

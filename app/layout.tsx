@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
-import Navigation from '@/components/Navigation'
 import Providers from '@/components/Providers'
+import AppShell from '@/components/AppShell'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -34,10 +34,7 @@ export default function RootLayout({
     <html lang="fr">
       <body>
         <Providers>
-          <Navigation />
-          <main className="min-h-screen bg-background">
-            {children}
-          </main>
+          <AppShell>{children}</AppShell>
         </Providers>
       </body>
     </html>

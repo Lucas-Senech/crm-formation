@@ -1,21 +1,30 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Button from '@/components/Button'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import {
+  FORMATION_QUESTIONNAIRE,
+  emptyQuestionnaireReponses,
+  formatQuestionnaireAnswerForDisplay,
+  type QuestionnaireReponses,
+} from '@/lib/formationQuestionnaire'
 
 interface Inscription {
   id: string
   evaluation?: number
   commentaire?: string
+  questionnaire_reponses?: QuestionnaireReponses | null
+  questionnaire_submitted_at?: string | null
   stagiaires?: {
     nom: string
     prenom: string
   }
   sessions?: {
     date: string
+    client?: string
     modules?: {
       titre: string
       code: string
@@ -25,57 +34,64 @@ interface Inscription {
 
 export default function EvaluationPage() {
   const params = useParams()
-  const router = useRouter()
+  const token = params.token as string
+
   const [inscription, setInscription] = useState<Inscription | null>(null)
   const [loading, setLoading] = useState(true)
-  const [evaluation, setEvaluation] = useState(5)
-  const [commentaire, setCommentaire] = useState('')
+  const [reponses, setReponses] = useState<QuestionnaireReponses>(emptyQuestionnaireReponses())
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch(`/api/evaluations/${params.token}`)
-      .then(res => res.json())
-      .then(data => {
+    fetch(`/api/evaluations/${token}`)
+      .then((res) => res.json())
+      .then((data) => {
         if (data.error) {
-          alert('Token invalide')
+          setError(data.error)
           return
         }
         setInscription(data.inscription)
-        if (data.inscription.evaluation) {
-          setEvaluation(data.inscription.evaluation)
-          setCommentaire(data.inscription.commentaire || '')
+        if (data.inscription.questionnaire_submitted_at) {
           setSubmitted(true)
+          if (data.inscription.questionnaire_reponses) {
+            setReponses(data.inscription.questionnaire_reponses)
+          }
         }
-        setLoading(false)
       })
-      .catch(error => {
-        console.error('Erreur:', error)
-        setLoading(false)
-      })
-  }, [params.token])
+      .catch(() => setError('Impossible de charger le questionnaire'))
+      .finally(() => setLoading(false))
+  }, [token])
+
+  const updateReponse = (questionId: string, value: string | number | boolean | null) => {
+    setReponses((prev) => ({ ...prev, [questionId]: value }))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
+    setError(null)
 
     try {
-      const res = await fetch(`/api/evaluations/${params.token}`, {
+      const res = await fetch(`/api/evaluations/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ evaluation, commentaire }),
+        body: JSON.stringify({ reponses }),
       })
 
+      const data = await res.json()
       if (!res.ok) {
-        const error = await res.json()
-        alert(error.error || 'Erreur lors de l\'enregistrement')
+        setError(data.error || 'Erreur lors de l\'enregistrement')
         return
       }
 
+      setInscription(data.inscription)
+      if (data.inscription.questionnaire_reponses) {
+        setReponses(data.inscription.questionnaire_reponses)
+      }
       setSubmitted(true)
-    } catch (error) {
-      console.error('Erreur:', error)
-      alert('Erreur lors de l\'enregistrement')
+    } catch {
+      setError('Erreur lors de l\'enregistrement')
     } finally {
       setSubmitting(false)
     }
@@ -83,91 +99,156 @@ export default function EvaluationPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="text-center text-text-secondary">Chargement...</div>
+      <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="text-center text-text-secondary">Chargement du questionnaire…</div>
+      </div>
+    )
+  }
+
+  if (error && !inscription) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="bg-card border border-ringenwald-red/30 rounded-lg p-8 text-center">
+          <p className="text-ringenwald-red">{error}</p>
+        </div>
       </div>
     )
   }
 
   if (!inscription) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="text-center text-ringenwald-red">Token invalide</div>
+      <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="text-center text-ringenwald-red">Lien invalide</div>
       </div>
     )
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <div className="bg-card border border-ringenwald-red/20 rounded-lg p-6 shadow-lg shadow-ringenwald-red/5">
-        <h1 className="text-2xl font-bold text-white mb-6">
-          Évaluation de la formation
-        </h1>
+    <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
+      <div className="text-center mb-8">
+        <img
+          src="/logo-ringenwald.svg"
+          alt="Ringenwald Incendie"
+          className="h-14 w-auto mx-auto mb-4 object-contain"
+        />
+        <h1 className="text-2xl font-bold text-white">Questionnaire de satisfaction</h1>
+        <p className="text-text-secondary text-sm mt-2">
+          Votre avis nous aide à améliorer nos formations. Aucune connexion requise.
+        </p>
+      </div>
 
-        <div className="mb-6">
-          <p className="text-text-secondary mb-2">
-            <strong>Stagiaire:</strong> {inscription.stagiaires?.prenom} {inscription.stagiaires?.nom}
+      <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
+        <div className="mb-6 pb-6 border-b border-border">
+          <p className="text-text-primary font-medium">
+            {inscription.stagiaires?.prenom} {inscription.stagiaires?.nom}
           </p>
-          <p className="text-text-secondary mb-2">
-            <strong>Formation:</strong> {inscription.sessions?.modules?.code} - {inscription.sessions?.modules?.titre}
+          <p className="text-accent text-sm mt-1">
+            {inscription.sessions?.modules?.code} — {inscription.sessions?.modules?.titre}
           </p>
           {inscription.sessions?.date && (
-            <p className="text-text-secondary">
-              <strong>Date:</strong> {format(new Date(inscription.sessions.date), 'dd MMMM yyyy', { locale: fr })}
+            <p className="text-text-secondary text-sm mt-1">
+              Session du {format(new Date(inscription.sessions.date), 'dd MMMM yyyy', { locale: fr })}
+              {inscription.sessions.client ? ` · ${inscription.sessions.client}` : ''}
             </p>
           )}
         </div>
 
         {submitted ? (
-          <div className="bg-accent/20 border border-accent/50 rounded-lg p-4 mb-6">
-            <p className="text-accent font-medium">Merci ! Votre évaluation a été enregistrée.</p>
-            {inscription.evaluation && (
-              <p className="text-text-secondary mt-2">
-                Note: {inscription.evaluation}/10
-              </p>
-            )}
-            {inscription.commentaire && (
-              <p className="text-text-secondary mt-2">
-                Commentaire: {inscription.commentaire}
-              </p>
-            )}
+          <div className="space-y-4">
+            <div className="bg-accent/10 border border-accent/30 rounded-lg p-4">
+              <p className="text-accent font-medium">Merci ! Votre retour a bien été enregistré.</p>
+            </div>
+            {FORMATION_QUESTIONNAIRE.map((question) => (
+              <div key={question.id} className="text-sm">
+                <p className="text-text-secondary">{question.label}</p>
+                <p className="text-text-primary mt-1">
+                  {formatQuestionnaireAnswerForDisplay(question, reponses[question.id])}
+                </p>
+              </div>
+            ))}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-text-secondary mb-2">
-                Note (1-10) *
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="10"
-                required
-                value={evaluation}
-                onChange={(e) => setEvaluation(parseInt(e.target.value))}
-                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-              />
-            </div>
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {FORMATION_QUESTIONNAIRE.map((question) => (
+              <div key={question.id}>
+                <label className="block text-sm font-medium text-text-primary mb-2">
+                  {question.label}
+                  {question.required && <span className="text-ringenwald-red ml-1">*</span>}
+                </label>
 
-            <div>
-              <label className="block text-sm font-medium text-text-secondary mb-2">
-                Commentaire
-              </label>
-              <textarea
-                value={commentaire}
-                onChange={(e) => setCommentaire(e.target.value)}
-                rows={6}
-                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-                placeholder="Votre avis sur la formation..."
-              />
-            </div>
+                {question.type === 'rating' && (
+                  <div className="flex items-center gap-4">
+                    <input
+                      type="range"
+                      min={question.min ?? 1}
+                      max={question.max ?? 10}
+                      step={1}
+                      required={question.required}
+                      value={Number(reponses[question.id] ?? question.min ?? 1)}
+                      onChange={(e) => updateReponse(question.id, parseInt(e.target.value, 10))}
+                      className="flex-1 accent-accent"
+                    />
+                    <span className="text-xl font-bold text-accent w-14 text-center">
+                      {reponses[question.id] ?? question.min}/{question.max ?? 10}
+                    </span>
+                  </div>
+                )}
+
+                {question.type === 'yesno' && (
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => updateReponse(question.id, true)}
+                      className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                        reponses[question.id] === true
+                          ? 'bg-accent text-white border-accent'
+                          : 'border-border text-text-secondary hover:border-accent'
+                      }`}
+                    >
+                      Oui
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateReponse(question.id, false)}
+                      className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                        reponses[question.id] === false
+                          ? 'bg-ringenwald-red text-white border-ringenwald-red'
+                          : 'border-border text-text-secondary hover:border-ringenwald-red'
+                      }`}
+                    >
+                      Non
+                    </button>
+                  </div>
+                )}
+
+                {question.type === 'text' && (
+                  <textarea
+                    value={String(reponses[question.id] ?? '')}
+                    onChange={(e) => updateReponse(question.id, e.target.value)}
+                    rows={question.rows ?? 3}
+                    placeholder={question.placeholder}
+                    className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                )}
+              </div>
+            ))}
+
+            {error && (
+              <p className="text-sm text-ringenwald-red bg-ringenwald-red/10 border border-ringenwald-red/30 rounded-lg px-4 py-3">
+                {error}
+              </p>
+            )}
 
             <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? 'Enregistrement...' : 'Envoyer l\'évaluation'}
+              {submitting ? 'Envoi en cours…' : 'Envoyer mon retour'}
             </Button>
           </form>
         )}
       </div>
+
+      <p className="text-center text-xs text-text-secondary mt-6">
+        Ringenwald Incendie — vos réponses restent confidentielles.
+      </p>
     </div>
   )
 }

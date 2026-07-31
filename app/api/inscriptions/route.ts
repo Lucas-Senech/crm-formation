@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { createEvaluationToken } from '@/lib/evaluationToken'
 
 export async function GET(request: NextRequest) {
   try {
@@ -125,6 +126,7 @@ export async function POST(request: NextRequest) {
         session_id,
         statut: statut || 'inscrit',
         date_fin_validite: dateFinValidite,
+        token_evaluation: createEvaluationToken(),
       })
       .select(`
         *,
