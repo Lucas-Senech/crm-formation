@@ -3,6 +3,8 @@ import { fr } from 'date-fns/locale'
 import { supabaseAdmin } from './supabase'
 import { generateAttestationPDF } from './generateAttestation'
 import { getAttestationOptionalText, type AttestationData } from './attestationPositions'
+import { extractAttestationStorageKeyFromUrl } from './attestationStorageDownload'
+import { buildAttestationStorageKey } from './attestationStoragePath'
 
 export const INSCRIPTION_ATTESTATION_SELECT = `
   id,
@@ -12,6 +14,7 @@ export const INSCRIPTION_ATTESTATION_SELECT = `
     nom,
     prenom,
     email,
+    entreprise,
     fonction,
     notes
   ),
@@ -35,6 +38,7 @@ type StagiaireForAttestation = {
   nom: string
   prenom: string
   email?: string
+  entreprise?: string | null
   fonction?: string | null
   notes?: string | null
 }
@@ -86,7 +90,7 @@ export function normalizeInscriptionForAttestation(
       | null
   )
 
-  if (!stagiaires?.nom || !sessionsRaw?.date) return null
+  if (!stagiaires?.nom || !stagiaires?.prenom || !sessionsRaw?.date) return null
 
   const sessions: SessionForAttestation = {
     ...sessionsRaw,
@@ -124,9 +128,43 @@ export function buildAttestationData(inscription: InscriptionForAttestation): At
   }
 }
 
-export function getAttestationFilename(inscription: InscriptionForAttestation): string {
-  const moduleCode = inscription.sessions.modules?.code || 'formation'
-  return `attestation-${inscription.stagiaires.nom}-${inscription.stagiaires.prenom}-${moduleCode}-${Date.now()}.pdf`
+export function getAttestationStorageKey(inscription: InscriptionForAttestation): string {
+  return buildAttestationStorageKey({
+    inscriptionId: inscription.id,
+    sessionDate: inscription.sessions.date,
+    moduleCode: inscription.sessions.modules?.code,
+    client: inscription.sessions.client,
+    entreprise: inscription.stagiaires.entreprise,
+    stagiairePrenom: inscription.stagiaires.prenom,
+    stagiaireNom: inscription.stagiaires.nom,
+  })
+}
+
+export async function uploadAttestationPdfToStorage(
+  storageKey: string,
+  pdfBytes: Uint8Array | Buffer,
+  previousUrl?: string | null
+): Promise<string> {
+  const previousKey = previousUrl ? extractAttestationStorageKeyFromUrl(previousUrl) : null
+  if (previousKey && previousKey !== storageKey) {
+    await supabaseAdmin.storage.from('attestations').remove([previousKey])
+  }
+
+  const buffer = Buffer.isBuffer(pdfBytes) ? pdfBytes : Buffer.from(pdfBytes)
+
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from('attestations')
+    .upload(storageKey, buffer, {
+      contentType: 'application/pdf',
+      upsert: true,
+    })
+
+  if (uploadError) {
+    throw uploadError
+  }
+
+  const { data: urlData } = supabaseAdmin.storage.from('attestations').getPublicUrl(storageKey)
+  return urlData.publicUrl
 }
 
 export async function generateAttestationBytes(
@@ -139,22 +177,15 @@ export async function saveAttestationForInscription(
   inscription: InscriptionForAttestation,
   pdfBytes: Uint8Array
 ): Promise<string> {
-  const filename = getAttestationFilename(inscription)
-  const buffer = Buffer.from(pdfBytes)
+  const { data: existingRow } = await supabaseAdmin
+    .from('inscriptions')
+    .select('attestation_url')
+    .eq('id', inscription.id)
+    .maybeSingle()
 
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from('attestations')
-    .upload(filename, buffer, {
-      contentType: 'application/pdf',
-      upsert: false,
-    })
-
-  if (uploadError) {
-    throw uploadError
-  }
-
-  const { data: urlData } = supabaseAdmin.storage.from('attestations').getPublicUrl(filename)
-  const attestationUrl = urlData.publicUrl
+  const previousUrl = existingRow?.attestation_url ?? null
+  const storageKey = getAttestationStorageKey(inscription)
+  const attestationUrl = await uploadAttestationPdfToStorage(storageKey, pdfBytes, previousUrl)
 
   const { error: updateError } = await supabaseAdmin
     .from('inscriptions')
@@ -166,7 +197,7 @@ export async function saveAttestationForInscription(
     .eq('id', inscription.id)
 
   if (updateError) {
-    await supabaseAdmin.storage.from('attestations').remove([filename])
+    await supabaseAdmin.storage.from('attestations').remove([storageKey])
     throw updateError
   }
 

@@ -29,7 +29,7 @@ export async function POST(
 
     if (!typedInscription) {
       return NextResponse.json(
-        { error: 'Données d\'inscription incomplètes' },
+        { error: 'Données d\'inscription incomplètes (nom, prénom ou session manquant)' },
         { status: 500 }
       )
     }
@@ -61,9 +61,10 @@ export async function POST(
     })
   } catch (error) {
     console.error('Erreur API Attestation POST:', error)
-    return NextResponse.json(
-      { error: 'Erreur lors de la génération de l\'attestation' },
-      { status: 500 }
-    )
+    const message =
+      error instanceof Error && error.message
+        ? error.message
+        : 'Erreur lors de la génération de l\'attestation'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }

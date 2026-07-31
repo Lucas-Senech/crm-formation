@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { unwrapRelation } from '@/lib/attestationService'
+import {
+  INSCRIPTION_ATTESTATION_SELECT,
+  normalizeInscriptionForAttestation,
+  getAttestationStorageKey,
+  uploadAttestationPdfToStorage,
+} from '@/lib/attestationService'
 
 export async function POST(
   request: NextRequest,
@@ -33,53 +38,50 @@ export async function POST(
       )
     }
 
-    // Récupérer les infos de l'inscription pour le nom de fichier
-    const { data: inscription } = await supabaseAdmin
+    const { data: inscriptionRow, error: fetchError } = await supabaseAdmin
       .from('inscriptions')
-      .select(`
-        stagiaires (nom, prenom),
-        sessions (modules (code))
-      `)
+      .select(INSCRIPTION_ATTESTATION_SELECT)
       .eq('id', params.id)
       .single()
 
-    const stagiaires = unwrapRelation(inscription?.stagiaires)
-    const sessions = unwrapRelation(inscription?.sessions)
-    const modules = unwrapRelation(sessions?.modules)
+    if (fetchError || !inscriptionRow) {
+      return NextResponse.json({ error: 'Inscription non trouvée' }, { status: 404 })
+    }
 
-    // Générer un nom de fichier unique
-    const timestamp = Date.now()
-    const stagiaireNom = stagiaires?.nom || 'stagiaire'
-    const stagiairePrenom = stagiaires?.prenom || ''
-    const moduleCode = modules?.code || 'formation'
-    const filename = `attestation-${stagiaireNom}-${stagiairePrenom}-${moduleCode}-${timestamp}.pdf`
+    const inscription = normalizeInscriptionForAttestation(inscriptionRow)
+    if (!inscription) {
+      return NextResponse.json(
+        { error: 'Données d\'inscription incomplètes pour le classement Storage' },
+        { status: 500 }
+      )
+    }
+
+    const { data: existingRow } = await supabaseAdmin
+      .from('inscriptions')
+      .select('attestation_url')
+      .eq('id', params.id)
+      .maybeSingle()
+
+    const storageKey = getAttestationStorageKey(inscription)
 
     // Convertir le fichier en buffer
     const bytes = await file.arrayBuffer()
     const buffer = Buffer.from(bytes)
 
-    // Upload vers Supabase Storage
-    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
-      .from('attestations')
-      .upload(filename, buffer, {
-        contentType: 'application/pdf',
-        upsert: false,
-      })
-
-    if (uploadError) {
+    let attestationUrl: string
+    try {
+      attestationUrl = await uploadAttestationPdfToStorage(
+        storageKey,
+        buffer,
+        existingRow?.attestation_url
+      )
+    } catch (uploadError) {
       console.error('Erreur upload Supabase Storage:', uploadError)
       return NextResponse.json(
         { error: 'Erreur lors de l\'upload de l\'attestation' },
         { status: 500 }
       )
     }
-
-    // Obtenir l'URL publique
-    const { data: urlData } = supabaseAdmin.storage
-      .from('attestations')
-      .getPublicUrl(filename)
-
-    const attestationUrl = urlData.publicUrl
 
     // Mettre à jour l'inscription
     const { data, error } = await supabaseAdmin
@@ -94,10 +96,7 @@ export async function POST(
       .single()
 
     if (error) {
-      // Si la mise à jour échoue, supprimer le fichier uploadé
-      await supabaseAdmin.storage
-        .from('attestations')
-        .remove([filename])
+      await supabaseAdmin.storage.from('attestations').remove([storageKey])
       throw error
     }
 

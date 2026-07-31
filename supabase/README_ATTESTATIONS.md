@@ -61,11 +61,43 @@ La page de détail du stagiaire (`/stagiaires/[id]`) affiche maintenant :
 - Les détails de chaque formation pour laquelle une attestation a été délivrée
 - Un bouton de téléchargement pour chaque attestation
 
+## Arborescence dans Supabase Storage
+
+Chaque attestation est classée automatiquement dans le bucket `attestations` :
+
+```
+{année}/
+  {date}_{module}_{client}/
+    {entreprise}/
+      {Prénom}-{NOM}_{id}.pdf
+```
+
+**Exemple :**
+
+```
+2026/
+  2026-07-24_EPI-100_LABORATOIRES-DIEPHEZ/
+    LABORATOIRES-DIEPHEZ/
+      Martin-Jean_a1b2c3d4.pdf
+      Dupont-Pierre_e5f6g7h8.pdf
+```
+
+| Niveau | Contenu |
+|--------|---------|
+| **Année** | Regroupement par année calendaire (fuseau Paris) |
+| **Session** | Date + code module + client de la formation |
+| **Groupe** | Entreprise du stagiaire (ou client si non renseigné) |
+| **Fichier** | Prénom, nom et identifiant court de l'inscription |
+
+Les dossiers sont créés automatiquement à l'upload — aucune action manuelle dans le dashboard Supabase.
+
+> **Anciennes attestations** (fichiers à la racine du bucket) restent accessibles via leur URL en base. Régénérez-les depuis la session pour les classer dans la nouvelle arborescence.
+
 ## Format des fichiers
 
 - **Format** : PDF uniquement
 - **Taille max** : 10MB
-- **Nom de fichier** : `attestation-{nom}-{prenom}-{codeModule}-{timestamp}.pdf`
+- **Chemin Storage** : voir arborescence ci-dessus (`lib/attestationStoragePath.ts`)
 
 ## Migration depuis l'ancien système
 

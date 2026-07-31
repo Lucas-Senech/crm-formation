@@ -1,7 +1,8 @@
 import fontkit from '@pdf-lib/fontkit'
-import { PDFDocument, StandardFonts, rgb, PDFFont, PDFPage } from 'pdf-lib'
+import { PDFDocument, StandardFonts, PDFFont, PDFPage } from 'pdf-lib'
 import type { AttestationData, AttestationFieldPosition, AttestationPositions } from './attestationPositions'
 import { DEFAULT_ATTESTATION_POSITIONS, getAttestationOptionalText } from './attestationPositions'
+import { drawPdfTextSafely } from './pdfSafeText'
 
 const PAGE_HEIGHT = 595.5
 
@@ -47,12 +48,12 @@ function drawField(
 
   let y = position.y
   for (const line of lines) {
-    page.drawText(line, {
+    drawPdfTextSafely(page, line, {
       x: position.x,
       y: toPdfY(y, fontSize),
       size: fontSize,
       font: activeFont,
-      color: rgb(0, 0, 0),
+      fontFallback: fontOverride && activeFont !== fontOverride ? fontOverride : undefined,
     })
     y += fontSize + 4
   }
@@ -73,9 +74,12 @@ export async function fillAttestationTemplate(
   const page = pdfDoc.getPages()[0]
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
-  const stagiaireFont = options.playfairFontBytes
+  const unicodeFont = options.playfairFontBytes
     ? await pdfDoc.embedFont(options.playfairFontBytes)
-    : fontBold
+    : undefined
+  const bodyFont = unicodeFont ?? font
+  const titleFont = unicodeFont ?? fontBold
+  const stagiaireFont = unicodeFont ?? fontBold
 
   const formationLabel = data.moduleCode
     ? `${data.moduleTitre} (${data.moduleCode})`
@@ -84,13 +88,13 @@ export async function fillAttestationTemplate(
   const stagiaireName = `${data.stagiairePrenom} ${data.stagiaireNom}`.trim()
   const formateurName = [data.formateurPrenom, data.formateurNom].filter(Boolean).join(' ').trim()
 
-  drawField(page, stagiaireName, positions.stagiaire, font, fontBold, stagiaireFont)
-  drawField(page, formationLabel, positions.formation, font, fontBold)
-  drawField(page, data.dateSession, positions.dateSession, font, fontBold)
-  drawField(page, data.adresse, positions.adresse, font, fontBold)
-  drawField(page, data.client, positions.client, font, fontBold)
+  drawField(page, stagiaireName, positions.stagiaire, bodyFont, titleFont, stagiaireFont)
+  drawField(page, formationLabel, positions.formation, bodyFont, titleFont)
+  drawField(page, data.dateSession, positions.dateSession, bodyFont, titleFont)
+  drawField(page, data.adresse, positions.adresse, bodyFont, titleFont)
+  drawField(page, data.client, positions.client, bodyFont, titleFont)
   if (formateurName) {
-    drawField(page, formateurName, positions.formateur, font, fontBold)
+    drawField(page, formateurName, positions.formateur, bodyFont, titleFont)
   }
   const stagiaireFonction = getAttestationOptionalText(data.stagiaireFonction)
   if (stagiaireFonction) {
@@ -98,15 +102,15 @@ export async function fillAttestationTemplate(
       page,
       `Fonction : ${stagiaireFonction}`,
       positions.fonction,
-      font,
-      fontBold
+      bodyFont,
+      titleFont
     )
   }
   const stagiaireNotes = getAttestationOptionalText(data.stagiaireNotes)
   if (stagiaireNotes) {
-    drawField(page, stagiaireNotes, positions.notes, font, fontBold)
+    drawField(page, stagiaireNotes, positions.notes, bodyFont, titleFont)
   }
-  drawField(page, data.dateDelivrance, positions.dateDelivrance, font, fontBold)
+  drawField(page, data.dateDelivrance, positions.dateDelivrance, bodyFont, titleFont)
 
   return pdfDoc.save()
 }
