@@ -4,8 +4,18 @@ import {
   validateQuestionnaireReponses,
   type QuestionnaireReponses,
 } from '@/lib/formationQuestionnaire'
+import {
+  findAnonymousQuestionnaireByToken,
+  submitAnonymousQuestionnaire,
+  toPublicQuestionnairePayload,
+} from '@/lib/questionnaireAnonyme'
 
 type RouteParams = { params: Promise<{ token: string }> | { token: string } }
+
+function stripLegacyInscriptionIdentity(data: Record<string, unknown>) {
+  const { stagiaires: _stagiaires, ...rest } = data
+  return rest
+}
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
@@ -13,6 +23,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     if (!token?.trim()) {
       return NextResponse.json({ error: 'Lien invalide ou expiré' }, { status: 404 })
+    }
+
+    const anonymous = await findAnonymousQuestionnaireByToken(token)
+    if (anonymous) {
+      return NextResponse.json({ inscription: toPublicQuestionnairePayload(anonymous) })
     }
 
     const { data, error } = await supabaseAdmin
@@ -24,7 +39,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         questionnaire_reponses,
         questionnaire_submitted_at,
         token_evaluation,
-        stagiaires (nom, prenom),
         sessions (
           date,
           client,
@@ -38,7 +52,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Lien invalide ou expiré' }, { status: 404 })
     }
 
-    return NextResponse.json({ inscription: data })
+    return NextResponse.json({ inscription: stripLegacyInscriptionIdentity(data) })
   } catch (error) {
     console.error('Erreur API Évaluation GET:', error)
     return NextResponse.json(
@@ -58,23 +72,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const body = await request.json()
     const { reponses, evaluation, commentaire } = body
-
-    const { data: existing, error: fetchError } = await supabaseAdmin
-      .from('inscriptions')
-      .select('id, questionnaire_submitted_at')
-      .eq('token_evaluation', token.trim())
-      .single()
-
-    if (fetchError || !existing) {
-      return NextResponse.json({ error: 'Lien invalide ou expiré' }, { status: 404 })
-    }
-
-    if (existing.questionnaire_submitted_at) {
-      return NextResponse.json(
-        { error: 'Ce questionnaire a déjà été rempli. Merci pour votre retour.' },
-        { status: 409 }
-      )
-    }
 
     let parsedReponses: QuestionnaireReponses
     let noteGlobale: number
@@ -110,6 +107,50 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           ? parsedReponses.commentaire_libre
           : commentaire?.trim() || null
 
+    const anonymous = await findAnonymousQuestionnaireByToken(token)
+    if (anonymous) {
+      if (anonymous.questionnaire_submitted_at) {
+        return NextResponse.json(
+          { error: 'Ce questionnaire a déjà été rempli. Merci pour votre retour.' },
+          { status: 409 }
+        )
+      }
+
+      try {
+        const saved = await submitAnonymousQuestionnaire(token, {
+          evaluation: noteGlobale,
+          questionnaire_reponses: parsedReponses,
+          commentaire: commentaireLibre,
+        })
+        return NextResponse.json({ inscription: toPublicQuestionnairePayload(saved) })
+      } catch (err) {
+        if (err instanceof Error && err.message === 'ALREADY_SUBMITTED') {
+          return NextResponse.json(
+            { error: 'Ce questionnaire a déjà été rempli. Merci pour votre retour.' },
+            { status: 409 }
+          )
+        }
+        throw err
+      }
+    }
+
+    const { data: existing, error: fetchError } = await supabaseAdmin
+      .from('inscriptions')
+      .select('id, questionnaire_submitted_at')
+      .eq('token_evaluation', token.trim())
+      .single()
+
+    if (fetchError || !existing) {
+      return NextResponse.json({ error: 'Lien invalide ou expiré' }, { status: 404 })
+    }
+
+    if (existing.questionnaire_submitted_at) {
+      return NextResponse.json(
+        { error: 'Ce questionnaire a déjà été rempli. Merci pour votre retour.' },
+        { status: 409 }
+      )
+    }
+
     const submittedAt = new Date().toISOString()
 
     const { data, error } = await supabaseAdmin
@@ -127,9 +168,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         commentaire,
         questionnaire_reponses,
         questionnaire_submitted_at,
-        stagiaires (nom, prenom),
         sessions (
           date,
+          client,
           modules (titre, code)
         )
       `)
@@ -137,7 +178,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (error) throw error
 
-    return NextResponse.json({ inscription: data })
+    return NextResponse.json({ inscription: stripLegacyInscriptionIdentity(data) })
   } catch (error) {
     console.error('Erreur API Évaluation POST:', error)
     return NextResponse.json(

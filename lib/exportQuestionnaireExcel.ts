@@ -15,12 +15,8 @@ export interface QuestionnaireExportRow {
   questionnaire_reponses?: QuestionnaireReponses | null
   questionnaire_submitted_at?: string | null
   updated_at?: string
-  stagiaires?: {
-    nom?: string
-    prenom?: string
-    email?: string
-    entreprise?: string
-  } | null
+  /** Numéro anonyme dans la session (1, 2, 3…) — rempli à l’export */
+  respondentNumber?: number
   sessions?: {
     id?: string
     date?: string
@@ -30,8 +26,8 @@ export interface QuestionnaireExportRow {
   } | null
 }
 
-const IDENTITY_HEADERS = ['Prénom', 'Nom', 'Email', 'Entreprise'] as const
 const SESSION_HEADERS = [
+  'N° répondant',
   'Code formation',
   'Formation',
   'Date session',
@@ -66,9 +62,24 @@ function getReponseValue(
 
 function sortRows(rows: QuestionnaireExportRow[]): QuestionnaireExportRow[] {
   return [...rows].sort((a, b) => {
-    const nomA = (a.stagiaires?.nom ?? '').localeCompare(b.stagiaires?.nom ?? '', 'fr')
-    if (nomA !== 0) return nomA
-    return (a.stagiaires?.prenom ?? '').localeCompare(b.stagiaires?.prenom ?? '', 'fr')
+    const sessionA = a.sessions?.id ?? ''
+    const sessionB = b.sessions?.id ?? ''
+    if (sessionA !== sessionB) return sessionA.localeCompare(sessionB)
+    const dateA = a.questionnaire_submitted_at ?? a.updated_at ?? ''
+    const dateB = b.questionnaire_submitted_at ?? b.updated_at ?? ''
+    return dateA.localeCompare(dateB)
+  })
+}
+
+function assignRespondentNumbers(rows: QuestionnaireExportRow[]): QuestionnaireExportRow[] {
+  const sorted = sortRows(rows)
+  const counterBySession = new Map<string, number>()
+
+  return sorted.map((row) => {
+    const sessionId = row.sessions?.id ?? 'unknown'
+    const next = (counterBySession.get(sessionId) ?? 0) + 1
+    counterBySession.set(sessionId, next)
+    return { ...row, respondentNumber: next }
   })
 }
 
@@ -96,10 +107,7 @@ function applySheetLayout(
 function buildDetailRow(row: QuestionnaireExportRow): (string | number)[] {
   const session = row.sessions
   const base: (string | number)[] = [
-    row.stagiaires?.prenom ?? '',
-    row.stagiaires?.nom ?? '',
-    row.stagiaires?.email ?? '',
-    row.stagiaires?.entreprise ?? '',
+    row.respondentNumber ?? '',
     session?.modules?.code ?? '',
     session?.modules?.titre ?? '',
     formatSessionDate(session?.date),
@@ -118,13 +126,14 @@ function buildDetailRow(row: QuestionnaireExportRow): (string | number)[] {
 }
 
 function buildDetailSheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
+  const numbered = assignRespondentNumbers(rows)
   const questionHeaders = FORMATION_QUESTIONNAIRE.map(getQuestionExportHeader)
-  const headers = [...IDENTITY_HEADERS, ...SESSION_HEADERS, 'Date réponse', ...questionHeaders]
-  const data = sortRows(rows).map(buildDetailRow)
+  const headers = [...SESSION_HEADERS, 'Date réponse', ...questionHeaders]
+  const data = numbered.map(buildDetailRow)
   const worksheet = XLSX.utils.aoa_to_sheet([headers, ...data])
 
   const colWidths = [
-    14, 14, 28, 22, 12, 36, 14, 24, 24, 18,
+    12, 12, 36, 14, 24, 24, 18,
     ...FORMATION_QUESTIONNAIRE.map((q) => (q.type === 'text' ? 40 : q.type === 'rating' ? 14 : 22)),
   ]
   applySheetLayout(worksheet, colWidths)
@@ -132,9 +141,9 @@ function buildDetailSheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
 }
 
 function buildCommentsSheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
+  const numbered = assignRespondentNumbers(rows)
   const headers = [
-    'Prénom',
-    'Nom',
+    'N° répondant',
     'Code formation',
     'Date session',
     'Client',
@@ -146,7 +155,7 @@ function buildCommentsSheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
   const pointsForts = textQuestions.find((q) => q.id === 'points_forts')
   const pointsAmeliorer = textQuestions.find((q) => q.id === 'points_ameliorer')
 
-  const data = sortRows(rows).map((row) => {
+  const data = numbered.map((row) => {
     const reponses = (row.questionnaire_reponses ?? {}) as QuestionnaireReponses
     const forts = pointsForts
       ? formatQuestionnaireAnswerForExport(pointsForts, reponses.points_forts)
@@ -156,8 +165,7 @@ function buildCommentsSheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
       : row.commentaire?.trim() ?? ''
 
     return [
-      row.stagiaires?.prenom ?? '',
-      row.stagiaires?.nom ?? '',
+      row.respondentNumber ?? '',
       row.sessions?.modules?.code ?? '',
       formatSessionDate(row.sessions?.date),
       row.sessions?.client ?? '',
@@ -167,7 +175,7 @@ function buildCommentsSheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
   })
 
   const worksheet = XLSX.utils.aoa_to_sheet([headers, ...data])
-  applySheetLayout(worksheet, [14, 14, 12, 14, 24, 48, 48])
+  applySheetLayout(worksheet, [12, 12, 14, 24, 48, 48])
   return worksheet
 }
 
@@ -182,7 +190,7 @@ function buildSummarySheet(rows: QuestionnaireExportRow[]): XLSX.WorkSheet {
   const singleSession = uniqueSessions.size === 1 ? rows[0]?.sessions : null
 
   const aoa: (string | number)[][] = [
-    ['Synthèse — Questionnaires de satisfaction'],
+    ['Synthèse — Questionnaires de satisfaction (anonymes)'],
     ['Export généré le', format(new Date(), 'dd/MM/yyyy à HH:mm', { locale: fr })],
     ['Nombre de réponses', rows.length],
   ]
@@ -392,29 +400,22 @@ export function getSampleQuestionnaireExportRows(): QuestionnaireExportRow[] {
 
   const makeRow = (
     id: string,
-    prenom: string,
-    nom: string,
+    respondentNumber: number,
     reponses: QuestionnaireReponses,
     submittedAt: string
   ): QuestionnaireExportRow => ({
     id,
+    respondentNumber,
     evaluation: typeof reponses.note_globale === 'number' ? reponses.note_globale : null,
     questionnaire_reponses: reponses,
     questionnaire_submitted_at: submittedAt,
-    stagiaires: {
-      prenom,
-      nom,
-      email: `${prenom.toLowerCase()}.${nom.toLowerCase()}@demo.fr`,
-      entreprise: 'Entreprise Demo SA',
-    },
     sessions: sessionBase,
   })
 
   return [
     makeRow(
       '1',
-      'Marie',
-      'Dupont',
+      1,
       {
         note_globale: 5,
         contenu: 4,
@@ -431,8 +432,7 @@ export function getSampleQuestionnaireExportRows(): QuestionnaireExportRow[] {
     ),
     makeRow(
       '2',
-      'Jean',
-      'Martin',
+      2,
       {
         note_globale: 4,
         contenu: 4,
@@ -449,8 +449,7 @@ export function getSampleQuestionnaireExportRows(): QuestionnaireExportRow[] {
     ),
     makeRow(
       '3',
-      'Sophie',
-      'Bernard',
+      3,
       {
         note_globale: 3,
         contenu: 3,

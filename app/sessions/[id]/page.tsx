@@ -699,7 +699,9 @@ export default function SessionDetailPage() {
   const sessionTerminee = session.statut === 'terminee' || session.statut === 'annulee'
   const inscriptionOuverte = !sessionTerminee && !sessionComplet
   const retoursQuestionnaireCount =
-    session.inscriptions?.filter((i) => i.questionnaire_submitted_at).length ?? 0
+    (session as { questionnaireResponseCount?: number }).questionnaireResponseCount ??
+    session.inscriptions?.filter((i) => i.questionnaire_submitted_at).length ??
+    0
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -1105,8 +1107,8 @@ export default function SessionDetailPage() {
             <div>
               <h2 className="text-xl font-semibold text-accent">Questionnaire de satisfaction</h2>
               <p className="text-xs text-text-secondary mt-1">
-                QR code unique pour la session · {retoursQuestionnaireCount}/{session.inscriptions.length}{' '}
-                retour{retoursQuestionnaireCount !== 1 ? 's' : ''} reçu
+                QR code anonyme · {retoursQuestionnaireCount} retour
+                {retoursQuestionnaireCount !== 1 ? 's' : ''} reçu
                 {retoursQuestionnaireCount !== 1 ? 's' : ''}
                 {' '}— export Excel depuis la page Retours
               </p>

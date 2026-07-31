@@ -133,16 +133,14 @@ export default function EvaluationPage() {
         />
         <h1 className="text-2xl font-bold text-white">Questionnaire de satisfaction</h1>
         <p className="text-text-secondary text-sm mt-2">
-          Votre avis nous aide à améliorer nos formations. Aucune connexion requise.
+          Questionnaire <strong>anonyme</strong> — votre avis est rattaché à la formation et au client,
+          sans enregistrement de votre identité.
         </p>
       </div>
 
       <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
         <div className="mb-6 pb-6 border-b border-border">
-          <p className="text-text-primary font-medium">
-            {inscription.stagiaires?.prenom} {inscription.stagiaires?.nom}
-          </p>
-          <p className="text-accent text-sm mt-1">
+          <p className="text-accent text-sm font-medium">
             {inscription.sessions?.modules?.code} — {inscription.sessions?.modules?.titre}
           </p>
           {inscription.sessions?.date && (
@@ -181,7 +179,7 @@ export default function EvaluationPage() {
                     <input
                       type="range"
                       min={question.min ?? 1}
-                      max={question.max ?? 10}
+                      max={question.max ?? 5}
                       step={1}
                       required={question.required}
                       value={Number(reponses[question.id] ?? question.min ?? 1)}
@@ -189,7 +187,7 @@ export default function EvaluationPage() {
                       className="flex-1 accent-accent"
                     />
                     <span className="text-xl font-bold text-accent w-14 text-center">
-                      {reponses[question.id] ?? question.min}/{question.max ?? 10}
+                      {reponses[question.id] ?? question.min}/{question.max ?? 5}
                     </span>
                   </div>
                 )}
@@ -247,7 +245,7 @@ export default function EvaluationPage() {
       </div>
 
       <p className="text-center text-xs text-text-secondary mt-6">
-        Ringenwald Incendie — vos réponses restent confidentielles.
+        Ringenwald Incendie — réponses anonymes et confidentielles.
       </p>
     </div>
   )

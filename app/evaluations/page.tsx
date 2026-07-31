@@ -209,8 +209,8 @@ function EvaluationsPageContent() {
       </div>
 
       <p className="text-sm text-text-secondary mb-8 text-center max-w-2xl mx-auto">
-        Les questionnaires sont consultables via export Excel. Utilisez les filtres ci-dessous pour
-        cibler une période, un client ou une formation.
+        Les questionnaires sont anonymes et consultables via export Excel (client et formation
+        conservés, sans identité des répondants).
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
