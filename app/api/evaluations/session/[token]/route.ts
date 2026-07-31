@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { countSubmittedAnonymousForSession } from '@/lib/questionnaireAnonyme'
+import { getSessionQuestionnaireStats } from '@/lib/sessionQuestionnaire'
 
 type RouteParams = { params: Promise<{ token: string }> | { token: string } }
 
@@ -29,8 +29,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Session introuvable' }, { status: 404 })
     }
 
-    const responseCount = await countSubmittedAnonymousForSession(session.id)
-
+    const stats = await getSessionQuestionnaireStats(session.id)
     const module = Array.isArray(session.modules) ? session.modules[0] : session.modules
 
     return NextResponse.json({
@@ -41,7 +40,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         adresse: session.adresse,
         module,
       },
-      responseCount,
+      ...stats,
     })
   } catch (error) {
     console.error('Erreur API session questionnaire publique:', error)

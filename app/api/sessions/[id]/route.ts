@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { clampSessionPlaces, normalizeSessionPlaces } from '@/lib/sessionConstants'
-import { countQuestionnaireResponsesForSession } from '@/lib/evaluationFiltersServer'
+import { getSessionQuestionnaireStats } from '@/lib/sessionQuestionnaire'
 
 export async function GET(
   request: NextRequest,
@@ -67,20 +67,27 @@ export async function GET(
     }
 
     let questionnaireResponseCount = 0
+    let questionnaireInscriptionsCount = 0
     try {
-      questionnaireResponseCount = await countQuestionnaireResponsesForSession(sessionId)
+      const stats = await getSessionQuestionnaireStats(sessionId)
+      questionnaireResponseCount = stats.responseCount
+      questionnaireInscriptionsCount = stats.inscriptionsCount
     } catch (countError) {
       console.warn('Compteur questionnaires indisponible:', countError)
-      questionnaireResponseCount =
-        (data.inscriptions ?? []).filter(
-          (i: { questionnaire_submitted_at?: string | null }) => i.questionnaire_submitted_at
-        ).length ?? 0
+      const eligible = (data.inscriptions ?? []).filter((i: { statut?: string }) =>
+        ['inscrit', 'confirme'].includes(i.statut ?? '')
+      )
+      questionnaireInscriptionsCount = eligible.length
+      questionnaireResponseCount = eligible.filter(
+        (i: { questionnaire_submitted_at?: string | null }) => i.questionnaire_submitted_at
+      ).length
     }
 
     return NextResponse.json({
       session: {
         ...normalizeSessionPlaces(data),
         questionnaireResponseCount,
+        questionnaireInscriptionsCount,
       },
     })
   } catch (error: any) {

@@ -699,8 +699,10 @@ export default function SessionDetailPage() {
   const sessionTerminee = session.statut === 'terminee' || session.statut === 'annulee'
   const inscriptionOuverte = !sessionTerminee && !sessionComplet
   const retoursQuestionnaireCount =
-    (session as { questionnaireResponseCount?: number }).questionnaireResponseCount ??
-    session.inscriptions?.filter((i) => i.questionnaire_submitted_at).length ??
+    (session as { questionnaireResponseCount?: number }).questionnaireResponseCount ?? 0
+  const retoursQuestionnaireTotal =
+    (session as { questionnaireInscriptionsCount?: number }).questionnaireInscriptionsCount ??
+    session.inscriptions?.filter((i) => ['inscrit', 'confirme'].includes(i.statut ?? '')).length ??
     0
 
   return (
@@ -1107,10 +1109,9 @@ export default function SessionDetailPage() {
             <div>
               <h2 className="text-xl font-semibold text-accent">Questionnaire de satisfaction</h2>
               <p className="text-xs text-text-secondary mt-1">
-                QR code anonyme · {retoursQuestionnaireCount} retour
-                {retoursQuestionnaireCount !== 1 ? 's' : ''} reçu
-                {retoursQuestionnaireCount !== 1 ? 's' : ''}
-                {' '}— export Excel depuis la page Retours
+                QR code anonyme · {retoursQuestionnaireCount}/{retoursQuestionnaireTotal} retour
+                {retoursQuestionnaireTotal !== 1 ? 's' : ''} (1 par inscrit) — export Excel depuis
+                Retours
               </p>
             </div>
             <Button

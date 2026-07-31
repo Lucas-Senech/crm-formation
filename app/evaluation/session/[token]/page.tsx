@@ -21,6 +21,8 @@ export default function SessionQuestionnairePage() {
 
   const [session, setSession] = useState<SessionInfo | null>(null)
   const [responseCount, setResponseCount] = useState(0)
+  const [inscriptionsCount, setInscriptionsCount] = useState(0)
+  const [spotsRemaining, setSpotsRemaining] = useState(0)
   const [loading, setLoading] = useState(true)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,6 +37,8 @@ export default function SessionQuestionnairePage() {
         }
         setSession(data.session)
         setResponseCount(data.responseCount ?? 0)
+        setInscriptionsCount(data.inscriptionsCount ?? 0)
+        setSpotsRemaining(data.spotsRemaining ?? 0)
       })
       .catch(() => setError('Impossible de charger la session'))
       .finally(() => setLoading(false))
@@ -50,6 +54,9 @@ export default function SessionQuestionnairePage() {
         setError(data.error || 'Impossible de démarrer le questionnaire')
         return
       }
+      setResponseCount(data.responseCount ?? responseCount)
+      setInscriptionsCount(data.inscriptionsCount ?? inscriptionsCount)
+      setSpotsRemaining(data.spotsRemaining ?? spotsRemaining)
       router.push(`/evaluation/${data.token}`)
     } catch {
       setError('Impossible de démarrer le questionnaire')
@@ -57,6 +64,8 @@ export default function SessionQuestionnairePage() {
       setStarting(false)
     }
   }
+
+  const sessionFull = spotsRemaining <= 0 && inscriptionsCount > 0
 
   if (loading) {
     return (
@@ -103,10 +112,20 @@ export default function SessionQuestionnairePage() {
           Votre retour est <strong>anonyme</strong> : aucun nom n&apos;est enregistré ni associé à vos
           réponses.
         </p>
-        <p className="text-text-secondary text-xs mb-6">
-          Les résultats sont analysés par formation et par client uniquement.
-          {responseCount > 0 ? ` ${responseCount} retour${responseCount > 1 ? 's' : ''} déjà reçu${responseCount > 1 ? 's' : ''} pour cette session.` : ''}
+        <p className="text-text-secondary text-xs mb-4">
+          <strong>1 questionnaire par personne inscrite</strong> à cette session (
+          {responseCount}/{inscriptionsCount} déjà reçu{responseCount !== 1 ? 's' : ''}).
         </p>
+
+        {sessionFull ? (
+          <p className="text-accent text-sm text-center py-3 bg-accent/10 border border-accent/30 rounded-lg mb-4">
+            Tous les questionnaires ont été remplis pour cette session. Merci !
+          </p>
+        ) : inscriptionsCount === 0 ? (
+          <p className="text-text-secondary text-sm text-center py-3 mb-4">
+            Aucun stagiaire inscrit sur cette session pour le moment.
+          </p>
+        ) : null}
 
         {error && (
           <p className="text-sm text-ringenwald-red bg-ringenwald-red/10 border border-ringenwald-red/30 rounded-lg px-4 py-3 mb-4">
@@ -114,7 +133,12 @@ export default function SessionQuestionnairePage() {
           </p>
         )}
 
-        <Button type="button" className="w-full" disabled={starting} onClick={handleStart}>
+        <Button
+          type="button"
+          className="w-full"
+          disabled={starting || sessionFull || inscriptionsCount === 0}
+          onClick={handleStart}
+        >
           {starting ? 'Ouverture…' : 'Répondre au questionnaire'}
         </Button>
 
