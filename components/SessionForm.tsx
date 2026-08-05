@@ -3,6 +3,65 @@
 import { useState, FormEvent, useEffect } from 'react'
 import Button from './Button'
 import { SESSION_MAX_PLACES, clampSessionPlaces } from '@/lib/sessionConstants'
+import {
+  datetimeLocalParisToIso,
+  formatSessionDateTimeLineParis,
+  sessionDateToDatetimeLocalValue,
+} from '@/lib/sessionDateParis'
+
+const inputClass =
+  'w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent'
+
+/** Affiche HH:mm en format français (ex. 16h15). */
+function formatTimeFrenchDisplay(time: string): string {
+  const [hour = '', minute = ''] = time.split(':')
+  if (!hour) return ''
+  return `${hour}h${minute || '00'}`
+}
+
+/** Parse 16h15, 16:15, 16 h 15, 9h5 → HH:mm ou null. */
+function parseFrenchTimeInput(raw: string): string | null {
+  const trimmed = raw.trim().toLowerCase().replace(/\s+/g, '')
+  if (!trimmed) return null
+
+  const colonMatch = trimmed.match(/^(\d{1,2}):(\d{1,2})$/)
+  if (colonMatch) {
+    const hour = parseInt(colonMatch[1], 10)
+    const minute = parseInt(colonMatch[2], 10)
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+    }
+    return null
+  }
+
+  const hMatch = trimmed.match(/^(\d{1,2})h(\d{1,2})?$/)
+  if (hMatch) {
+    const hour = parseInt(hMatch[1], 10)
+    const minute = hMatch[2] !== undefined ? parseInt(hMatch[2], 10) : 0
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+    }
+  }
+
+  return null
+}
+
+function splitSessionDatetime(value: string): { date: string; time: string } {
+  const local = sessionDateToDatetimeLocalValue(value) || value
+  if (!local || !local.includes('T')) return { date: '', time: '09:00' }
+  const [date, time = '09:00'] = local.split('T')
+  return { date, time: time.slice(0, 5) }
+}
+
+function combineSessionDatetime(date: string, time: string): string {
+  if (!date) return ''
+  return `${date}T${time || '09:00'}`
+}
+
+function toStoredSessionDate(localValue: string): string {
+  if (!localValue) return ''
+  return datetimeLocalParisToIso(localValue)
+}
 
 interface Formateur {
   id: string
@@ -37,7 +96,7 @@ interface SessionFormProps {
 export default function SessionForm({ initialData, modules, onSubmit, onCancel }: SessionFormProps) {
   const [formData, setFormData] = useState<SessionFormData>({
     module_id: initialData?.module_id || '',
-    date: initialData?.date || '',
+    date: sessionDateToDatetimeLocalValue(initialData?.date || '') || '',
     client: initialData?.client || '',
     adresse: initialData?.adresse || '',
     formateur_id: initialData?.formateur_id || '',
@@ -47,6 +106,28 @@ export default function SessionForm({ initialData, modules, onSubmit, onCancel }
   })
   const [formateurs, setFormateurs] = useState<Formateur[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [timeError, setTimeError] = useState<string | null>(null)
+
+  const { date: datePart, time: timePart } = splitSessionDatetime(formData.date)
+  const [timeInput, setTimeInput] = useState(() => formatTimeFrenchDisplay(timePart))
+  const localDatetime = combineSessionDatetime(datePart, parseFrenchTimeInput(timeInput) || timePart)
+  const datePreview =
+    localDatetime && datePart ? formatSessionDateTimeLineParis(toStoredSessionDate(localDatetime)) : null
+
+  const applyTimeInput = (raw: string): boolean => {
+    const parsed = parseFrenchTimeInput(raw)
+    if (!parsed) {
+      setTimeError('Heure invalide — ex. 16h15 ou 16:15')
+      return false
+    }
+    setTimeError(null)
+    setTimeInput(formatTimeFrenchDisplay(parsed))
+    setFormData((prev) => ({
+      ...prev,
+      date: combineSessionDatetime(splitSessionDatetime(prev.date).date, parsed),
+    }))
+    return true
+  }
   
   useEffect(() => {
     fetch('/api/formateurs')
@@ -57,9 +138,18 @@ export default function SessionForm({ initialData, modules, onSubmit, onCancel }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    const parsedTime = parseFrenchTimeInput(timeInput)
+    if (!parsedTime) {
+      setTimeError('Heure invalide — ex. 16h15 ou 16:15')
+      return
+    }
+    const payload: SessionFormData = {
+      ...formData,
+      date: toStoredSessionDate(combineSessionDatetime(datePart, parsedTime)),
+    }
     setIsSubmitting(true)
     try {
-      await onSubmit(formData)
+      await onSubmit(payload)
     } finally {
       setIsSubmitting(false)
     }
@@ -92,13 +182,51 @@ export default function SessionForm({ initialData, modules, onSubmit, onCancel }
             Date *
           </label>
           <input
-            type="datetime-local"
+            type="date"
+            lang="fr-FR"
             required
-            value={formData.date}
-            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-            className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+            value={datePart}
+            onChange={(e) =>
+              setFormData({ ...formData, date: combineSessionDatetime(e.target.value, timePart) })
+            }
+            className={inputClass}
           />
         </div>
+        <div>
+          <label className="block text-sm font-medium text-text-secondary mb-1">
+            Heure *
+          </label>
+          <input
+            type="text"
+            required
+            inputMode="numeric"
+            placeholder="16h15"
+            value={timeInput}
+            onChange={(e) => {
+              setTimeError(null)
+              setTimeInput(e.target.value)
+            }}
+            onBlur={() => {
+              if (!timeInput.trim()) return
+              if (!applyTimeInput(timeInput)) {
+                setTimeInput(formatTimeFrenchDisplay(timePart))
+              }
+            }}
+            className={`${inputClass}${timeError ? ' border-ringenwald-red focus:ring-ringenwald-red' : ''}`}
+            aria-invalid={!!timeError}
+            aria-describedby={timeError ? 'session-time-error' : undefined}
+          />
+          {timeError && (
+            <p id="session-time-error" className="text-xs text-ringenwald-red mt-1">
+              {timeError}
+            </p>
+          )}
+        </div>
+        {datePreview && (
+          <div className="md:col-span-2">
+            <p className="text-sm text-accent">{datePreview}</p>
+          </div>
+        )}
         <div>
           <label className="block text-sm font-medium text-text-secondary mb-1">
             Client *

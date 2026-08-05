@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Edit, Trash2, Download, Upload, Search, UserPlus, X, UserMinus, FileSpreadsheet, QrCode } from 'lucide-react'
+import { ArrowLeft, Edit, Trash2, Download, Upload, Search, UserPlus, X, UserMinus, FileSpreadsheet, QrCode, Calendar, MapPin, User, Users, CheckCircle2, Circle, FileCheck } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
@@ -12,12 +12,31 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { getRouteParamId } from '@/lib/routeParams'
+import { formatSessionStatut } from '@/lib/labels'
 import {
   clampSessionPlaces,
   countOccupiedInscriptions,
   getPlacesRestantes,
   SESSION_MAX_PLACES,
 } from '@/lib/sessionConstants'
+
+const panel = 'bg-card border border-accent/20 rounded-xl p-6 shadow-lg shadow-accent/5'
+const inner = 'bg-background border border-border rounded-lg'
+
+function getStatutColor(statut: string) {
+  switch (statut) {
+    case 'planifiee':
+      return 'bg-accent/15 text-accent border border-accent/30'
+    case 'en_cours':
+      return 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+    case 'terminee':
+      return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+    case 'annulee':
+      return 'bg-ringenwald-red/15 text-ringenwald-red border border-ringenwald-red/30'
+    default:
+      return 'bg-card border border-border text-text-secondary'
+  }
+}
 
 interface Session {
   id: string
@@ -674,7 +693,7 @@ export default function SessionDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         <div className="text-center text-text-secondary">Chargement...</div>
       </div>
     )
@@ -682,7 +701,7 @@ export default function SessionDetailPage() {
 
   if (!session) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         <div className="text-center text-ringenwald-red">Session non trouvée</div>
       </div>
     )
@@ -705,115 +724,129 @@ export default function SessionDetailPage() {
     session.inscriptions?.filter((i) => ['inscrit', 'confirme'].includes(i.statut ?? '')).length ??
     0
 
+  const attestationCount = (session.inscriptions || []).filter((i) => i.attestation_delivree).length
+
+  const inscriptionsTriees = [...(session.inscriptions || [])].sort((a, b) => {
+    const nomA = `${a.stagiaires?.nom ?? ''} ${a.stagiaires?.prenom ?? ''}`.trim()
+    const nomB = `${b.stagiaires?.nom ?? ''} ${b.stagiaires?.prenom ?? ''}`.trim()
+    return nomA.localeCompare(nomB, 'fr')
+  })
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <Link href="/sessions" className="w-full sm:w-auto">
-          <Button variant="outline" className="w-full sm:w-auto">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      {/* Barre d'actions */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+        <Link href="/sessions" className="w-full lg:w-auto">
+          <Button variant="outline" className="w-full lg:w-auto">
             <ArrowLeft size={18} className="mr-2 text-ringenwald-red" />
             Retour aux sessions
           </Button>
         </Link>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <Button
-            variant="outline"
-            onClick={handleGenerateEmargement}
-            className="w-full sm:w-auto"
-          >
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleGenerateEmargement}>
             <Download size={18} className="mr-2 text-ringenwald-red" />
-            Feuille d'émargement
+            Feuille d&apos;émargement
           </Button>
-          <Button
-            variant="outline"
-            onClick={handleEdit}
-            className="w-full sm:w-auto"
-          >
+          <Button variant="outline" onClick={handleEdit}>
             <Edit size={18} className="mr-2 text-ringenwald-red" />
-            Modifier la session
+            Modifier
           </Button>
-          <Button
-            variant="danger"
-            onClick={handleDeleteSession}
-            className="w-full sm:w-auto"
-          >
+          <Button variant="danger" onClick={handleDeleteSession}>
             <Trash2 size={18} className="mr-2" />
             Supprimer
           </Button>
         </div>
       </div>
 
-      {/* Informations session */}
-      <div className="bg-card border border-accent/20 rounded-lg p-6 mb-6 shadow-lg shadow-accent/5">
-        <h1 className="text-3xl font-bold text-white mb-6">
-          {session.modules?.code} - {session.modules?.titre}
-        </h1>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h3 className="text-sm font-medium text-text-secondary mb-2">Dates</h3>
-            <p className="text-text-primary">
-              {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
+      {/* En-tête session */}
+      <div className={`${panel} mb-6`}>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+          <div className="min-w-0 border-l-2 border-accent pl-4">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                {session.modules?.code} — {session.modules?.titre}
+              </h1>
+              <span className={`px-2.5 py-0.5 text-xs font-medium rounded-md ${getStatutColor(session.statut)}`}>
+                {formatSessionStatut(session.statut)}
+              </span>
+            </div>
+            <p className="text-sm text-accent font-medium flex items-center gap-2">
+              <Calendar size={14} />
+              {format(new Date(session.date), 'dd MMMM yyyy · HH:mm', { locale: fr })}
             </p>
           </div>
+          <div className={`${inner} px-4 py-3 text-center shrink-0`}>
+            <p className="text-2xl font-bold text-ringenwald-red">{inscriptionsActives}</p>
+            <p className="text-xs text-text-secondary">/ {placesMax} inscrits</p>
+            {placesRestantes > 0 ? (
+              <p className="text-xs text-accent mt-1">{placesRestantes} place{placesRestantes !== 1 ? 's' : ''} restante{placesRestantes !== 1 ? 's' : ''}</p>
+            ) : (
+              <p className="text-xs text-ringenwald-red mt-1 font-medium">Session complète</p>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <h3 className="text-sm font-medium text-text-secondary mb-2">Client</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">Client</h3>
             <p className="text-text-primary">{session.client}</p>
           </div>
           <div>
-            <h3 className="text-sm font-medium text-text-secondary mb-2">Adresse</h3>
-            <p className="text-text-primary">{session.adresse}</p>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">Adresse</h3>
+            <p className="text-text-primary flex items-start gap-1.5">
+              <MapPin size={14} className="shrink-0 mt-0.5 text-accent" />
+              {session.adresse}
+            </p>
           </div>
           {session.formateurs && (
             <div>
-              <h3 className="text-sm font-medium text-text-secondary mb-2">Formateur</h3>
-              <p className="text-text-primary">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">Formateur</h3>
+              <p className="text-text-primary flex items-center gap-1.5">
+                <User size={14} className="shrink-0 text-accent" />
                 {session.formateurs.prenom} {session.formateurs.nom}
               </p>
             </div>
           )}
           <div>
-            <h3 className="text-sm font-medium text-text-secondary mb-2">Places</h3>
-            <p className="text-text-primary">
-              {inscriptionsActives} inscrit{inscriptionsActives !== 1 ? 's' : ''} / {placesMax} maximum
-              {placesRestantes > 0 && (
-                <span className="text-accent"> — {placesRestantes} place{placesRestantes !== 1 ? 's' : ''} restante{placesRestantes !== 1 ? 's' : ''}</span>
-              )}
-              {sessionComplet && (
-                <span className="text-ringenwald-red"> — session complète</span>
-              )}
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">Présents</h3>
+            <p className="text-text-primary flex items-center gap-1.5">
+              <Users size={14} className="shrink-0 text-accent" />
+              {presentCount} stagiaire{presentCount !== 1 ? 's' : ''}
             </p>
           </div>
           {session.modules?.programme_ppt_url && (
             <div className="md:col-span-2">
-              <h3 className="text-sm font-medium text-text-secondary mb-2">📽 Support PowerPoint</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">Support PowerPoint</h3>
               <a
                 href={session.modules.programme_ppt_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-accent hover:text-ringenwald-red flex items-center space-x-2"
+                className="text-accent hover:text-ringenwald-red font-medium"
               >
-                <span>Ouvrir le PowerPoint du module</span>
+                Ouvrir le PowerPoint du module →
               </a>
             </div>
           )}
           {session.notes && (
             <div className="md:col-span-2">
-              <h3 className="text-sm font-medium text-text-secondary mb-2">Notes</h3>
-              <p className="text-text-primary whitespace-pre-wrap">{session.notes}</p>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-2">Notes</h3>
+              <div className={`${inner} p-4`}>
+                <p className="text-text-primary whitespace-pre-wrap text-sm">{session.notes}</p>
+              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* Section ajout de stagiaires */}
-      <div className="bg-card border border-accent/20 rounded-lg p-6 mb-6 shadow-lg shadow-accent/5">
-        <div className="flex items-center justify-between mb-4">
+      <div className={`${panel} mb-6`}>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
           <div>
             <h2 className="text-xl font-semibold text-accent">Ajouter des stagiaires</h2>
             <p className="text-xs text-text-secondary mt-1">
               Recherchez et inscrivez des stagiaires à cette session
               {' — '}
-              <span className={sessionComplet ? 'text-ringenwald-red font-medium' : 'text-accent'}>
+              <span className={sessionComplet ? 'text-ringenwald-red font-medium' : 'text-accent font-medium'}>
                 {inscriptionsActives}/{placesMax} inscrit{inscriptionsActives !== 1 ? 's' : ''}
                 {sessionComplet
                   ? ' (limite atteinte)'
@@ -821,7 +854,7 @@ export default function SessionDetailPage() {
               </span>
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 shrink-0">
             <Button
               type="button"
               variant="outline"
@@ -879,7 +912,6 @@ export default function SessionDetailPage() {
               </div>
             </div>
 
-            {/* Bouton pour charger tous les stagiaires */}
             {searchStagiaire.length < 2 && searchEntreprise.length < 2 && (
               <div className="flex justify-center">
                 <Button
@@ -887,7 +919,6 @@ export default function SessionDetailPage() {
                   variant="outline"
                   onClick={async () => {
                     try {
-                      // S'assurer d'avoir les dernières données de session
                       const currentSessionId = getRouteParamId(params.id)
                       const sessionRes = await fetch(`/api/sessions/${currentSessionId}`)
                       const sessionData = await sessionRes.json()
@@ -895,7 +926,6 @@ export default function SessionDetailPage() {
                       
                       const res = await fetch('/api/stagiaires')
                       const data = await res.json()
-                      // Utiliser les inscriptions les plus récentes
                       const inscritsIds = currentSession?.inscriptions?.map((i: any) => i.stagiaires?.id) || []
                       const filtered = (data.stagiaires || []).filter(
                         (s: Stagiaire) => !inscritsIds.includes(s.id)
@@ -912,14 +942,13 @@ export default function SessionDetailPage() {
               </div>
             )}
 
-            {/* Liste des stagiaires sélectionnés */}
             {selectedStagiaires.length > 0 && (
               <div className="bg-accent/10 border border-accent/30 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
                   <p className="text-sm font-semibold text-accent">
-                    ✓ {selectedStagiaires.length} stagiaire{selectedStagiaires.length > 1 ? 's' : ''} sélectionné{selectedStagiaires.length > 1 ? 's' : ''}
+                    {selectedStagiaires.length} stagiaire{selectedStagiaires.length > 1 ? 's' : ''} sélectionné{selectedStagiaires.length > 1 ? 's' : ''}
                   </p>
-                  <div className="flex space-x-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       variant="outline"
                       onClick={handleAddMultipleInscriptions}
@@ -948,7 +977,7 @@ export default function SessionDetailPage() {
                   {selectedStagiaires.map(stagiaire => (
                     <div
                       key={stagiaire.id}
-                      className="flex items-center space-x-2 bg-accent/20 border border-accent/30 rounded-lg px-3 py-2"
+                      className="flex items-center gap-2 bg-accent/20 border border-accent/30 rounded-lg px-3 py-2"
                     >
                       <span className="text-sm text-text-primary font-medium">
                         {stagiaire.prenom} {stagiaire.nom}
@@ -959,7 +988,7 @@ export default function SessionDetailPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleStagiaire(stagiaire)}
-                        className="ml-2 text-ringenwald-red hover:text-ringenwald-red-light hover:bg-ringenwald-red/20 rounded p-1 transition-colors"
+                        className="text-ringenwald-red hover:text-ringenwald-red-light hover:bg-ringenwald-red/10 rounded p-1 transition-colors"
                         title="Retirer"
                       >
                         <X size={14} />
@@ -970,18 +999,17 @@ export default function SessionDetailPage() {
               </div>
             )}
 
-            {/* Liste des résultats de recherche */}
             {stagiaires.length > 0 && (
-              <div className="bg-background border border-border rounded-lg max-h-60 overflow-y-auto">
-                <div className="p-2 border-b border-border bg-card flex items-center justify-between">
+              <div className={`${inner} max-h-60 overflow-y-auto`}>
+                <div className="p-3 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <p className="text-xs text-text-secondary">
                     {stagiaires.length} stagiaire{stagiaires.length > 1 ? 's' : ''} disponible{stagiaires.length > 1 ? 's' : ''}
                   </p>
-                  <div className="flex space-x-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={handleSelectAllFromList}
-                      className="text-xs text-accent hover:text-accent-hover transition-colors px-2 py-1"
+                      className="text-xs text-accent hover:text-ringenwald-red transition-colors px-2 py-1"
                     >
                       Tout sélectionner
                     </button>
@@ -989,7 +1017,7 @@ export default function SessionDetailPage() {
                       <button
                         type="button"
                         onClick={handleSelectByEntreprise}
-                        className="text-xs text-ringenwald-red hover:text-ringenwald-red-light transition-colors px-2 py-1 border border-ringenwald-red/50 rounded hover:bg-ringenwald-red/10"
+                        className="text-xs text-ringenwald-red hover:text-ringenwald-red-light transition-colors px-2 py-1 border border-ringenwald-red/40 rounded hover:bg-ringenwald-red/10"
                       >
                         Sélectionner cette entreprise
                       </button>
@@ -1009,7 +1037,7 @@ export default function SessionDetailPage() {
                                 addStagiairesToSelection(stagiairesEntreprise)
                               }, 100)
                             }}
-                            className="text-xs text-accent hover:text-accent-hover transition-colors px-2 py-1 border border-accent/30 rounded hover:bg-accent/10"
+                            className="text-xs text-accent hover:text-ringenwald-red transition-colors px-2 py-1 border border-accent/30 rounded hover:bg-accent/10"
                           >
                             {entreprise}
                           </button>
@@ -1023,29 +1051,29 @@ export default function SessionDetailPage() {
                   return (
                     <div
                       key={stagiaire.id}
-                      className={`p-3 hover:bg-card border-b border-border last:border-b-0 transition-colors ${
-                        isSelected ? 'bg-accent/5' : ''
+                      className={`p-3 border-b border-border last:border-b-0 transition-colors ${
+                        isSelected ? 'bg-accent/5' : 'hover:bg-card'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3 flex-1">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
                           <input
                             type="checkbox"
                             checked={!!isSelected}
                             onChange={() => handleToggleStagiaire(stagiaire)}
                             disabled={!inscriptionOuverte && !isSelected}
-                            className="w-4 h-4 text-accent bg-background border-border rounded focus:ring-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-4 h-4 text-accent bg-background border-border rounded focus:ring-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                           />
-                          <div className="flex-1">
+                          <div className="min-w-0">
                             <p className="font-medium text-text-primary">
                               {stagiaire.prenom} {stagiaire.nom}
                             </p>
-                            <p className="text-sm text-text-secondary">{stagiaire.email}</p>
+                            <p className="text-sm text-text-secondary truncate">{stagiaire.email}</p>
                             {stagiaire.entreprise && (
-                              <p className="text-sm text-accent">🏢 {stagiaire.entreprise}</p>
+                              <p className="text-sm text-accent">{stagiaire.entreprise}</p>
                             )}
                             {stagiaire.telephone && (
-                              <p className="text-sm text-text-secondary">📞 {stagiaire.telephone}</p>
+                              <p className="text-sm text-text-secondary">{stagiaire.telephone}</p>
                             )}
                           </div>
                         </div>
@@ -1057,7 +1085,7 @@ export default function SessionDetailPage() {
                             !!isSelected ||
                             !inscriptionOuverte
                           }
-                          className="ml-3 text-xs"
+                          className="text-xs shrink-0"
                         >
                           {addingStagiaire === stagiaire.id ? (
                             'Ajout...'
@@ -1080,19 +1108,19 @@ export default function SessionDetailPage() {
             {showAddStagiaire && (
               <>
                 {((searchStagiaire.length >= 2 || searchEntreprise.length >= 2) && stagiaires.length === 0) && (
-                  <div className="bg-background border border-border rounded-lg p-4">
+                  <div className={`${inner} p-4`}>
                     <p className="text-text-secondary text-sm text-center">
                       Aucun stagiaire trouvé. Essayez une autre recherche.
                     </p>
                   </div>
                 )}
                 {searchStagiaire.length < 2 && searchEntreprise.length < 2 && stagiaires.length === 0 && (
-                  <div className="bg-background border border-border rounded-lg p-4">
+                  <div className={`${inner} p-4`}>
                     <p className="text-text-secondary text-sm text-center">
-                      💡 Tapez au moins 2 caractères dans un des champs pour rechercher un stagiaire
+                      Tapez au moins 2 caractères dans un des champs pour rechercher un stagiaire
                     </p>
                     <p className="text-text-secondary text-xs text-center mt-2">
-                      Ou cliquez sur "Charger tous les stagiaires disponibles" pour voir la liste complète
+                      Ou cliquez sur « Charger tous les stagiaires disponibles » pour voir la liste complète
                     </p>
                   </div>
                 )}
@@ -1104,14 +1132,13 @@ export default function SessionDetailPage() {
 
       {/* Questionnaire de satisfaction (QR code) */}
       {session.inscriptions && session.inscriptions.length > 0 && (
-        <div className="bg-card border border-accent/20 rounded-lg p-6 mb-6 shadow-lg shadow-accent/5">
+        <div className={`${panel} mb-6`}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-accent">Questionnaire de satisfaction</h2>
               <p className="text-xs text-text-secondary mt-1">
                 QR code anonyme · {retoursQuestionnaireCount}/{retoursQuestionnaireTotal} retour
-                {retoursQuestionnaireTotal !== 1 ? 's' : ''} (1 par inscrit) — export Excel depuis
-                Retours
+                {retoursQuestionnaireTotal !== 1 ? 's' : ''} (1 par inscrit) — export Excel depuis Retours
               </p>
             </div>
             <Button
@@ -1127,10 +1154,13 @@ export default function SessionDetailPage() {
       )}
 
       {/* Inscriptions et présences */}
-      <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <div className={panel}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <h2 className="text-xl font-semibold text-ringenwald-red">
-            Inscriptions {session.inscriptions && session.inscriptions.length > 0 && `(${session.inscriptions.length})`}
+            Inscriptions
+            {session.inscriptions && session.inscriptions.length > 0 && (
+              <span className="text-accent ml-2">({session.inscriptions.length})</span>
+            )}
           </h2>
           {presentCount > 0 && (
             <Button
@@ -1144,49 +1174,178 @@ export default function SessionDetailPage() {
             </Button>
           )}
         </div>
-        
+
         {session.inscriptions && session.inscriptions.length > 0 ? (
-          <div className="space-y-3">
-            {session.inscriptions.map((inscription) => (
-              <div
-                key={inscription.id}
-                className="p-4 bg-background border border-border rounded-lg"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <p className="font-medium text-text-primary">
-                      {inscription.stagiaires?.prenom} {inscription.stagiaires?.nom}
-                    </p>
-                    <p className="text-sm text-text-secondary">{inscription.stagiaires?.email}</p>
-                    <p className="text-sm text-text-secondary">Statut: {inscription.statut}</p>
-                  </div>
-                  <div className="flex items-center space-x-4">
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={presences[inscription.id] || false}
-                        onChange={(e) => handlePresenceChange(inscription.id, e.target.checked)}
-                        className="w-4 h-4 text-accent bg-background border-border rounded focus:ring-accent"
-                      />
-                      <span className="text-sm text-text-secondary">Présent</span>
-                    </label>
-                    <div className="flex space-x-2">
-                      {!inscription.attestation_delivree ? (
-                        <>
-                          {inscription.presence_confirmee ? (
-                            <Button
-                              variant="outline"
-                              className="text-xs"
-                              onClick={() => handleGenerateAttestation(inscription.id)}
+          <>
+            {/* Synthèse rapide */}
+            <div className="grid grid-cols-3 gap-3 mb-5">
+              <div className={`${inner} px-4 py-3 text-center`}>
+                <p className="text-lg font-bold text-white">{session.inscriptions.length}</p>
+                <p className="text-xs text-text-secondary">Inscrits</p>
+              </div>
+              <div className={`${inner} px-4 py-3 text-center`}>
+                <p className="text-lg font-bold text-accent">{presentCount}</p>
+                <p className="text-xs text-text-secondary">Présents</p>
+              </div>
+              <div className={`${inner} px-4 py-3 text-center`}>
+                <p className="text-lg font-bold text-emerald-400">{attestationCount}</p>
+                <p className="text-xs text-text-secondary">Attestations</p>
+              </div>
+            </div>
+
+            {/* Tableau desktop */}
+            <div className={`${inner} hidden lg:block overflow-hidden`}>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left">
+                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-secondary">Stagiaire</th>
+                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-secondary w-36">Présence</th>
+                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-secondary w-52">Attestation</th>
+                    <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-secondary w-24 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inscriptionsTriees.map((inscription) => {
+                    const isPresent = presences[inscription.id] ?? inscription.presence_confirmee
+                    return (
+                      <tr
+                        key={inscription.id}
+                        className="border-b border-border/60 last:border-b-0 hover:bg-card/60 transition-colors"
+                      >
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-text-primary">
+                            {inscription.stagiaires?.prenom} {inscription.stagiaires?.nom}
+                          </p>
+                          <p className="text-xs text-text-secondary truncate max-w-xs">{inscription.stagiaires?.email}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <label className="inline-flex items-center gap-2 cursor-pointer group">
+                            <input
+                              type="checkbox"
+                              checked={!!isPresent}
+                              onChange={(e) => handlePresenceChange(inscription.id, e.target.checked)}
+                              className="sr-only"
+                            />
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                                isPresent
+                                  ? 'bg-accent/15 text-accent border-accent/30'
+                                  : 'bg-background text-text-secondary border-border group-hover:border-accent/40'
+                              }`}
                             >
-                              <Download size={14} className="mr-1 text-accent" />
-                              Générer attestation
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-text-secondary">
-                              Marquer présent d'abord
+                              {isPresent ? <CheckCircle2 size={13} /> : <Circle size={13} />}
+                              {isPresent ? 'Présent' : 'Absent'}
                             </span>
+                          </label>
+                        </td>
+                        <td className="px-4 py-3">
+                          {inscription.attestation_delivree ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                              <FileCheck size={13} />
+                              Délivrée
+                            </span>
+                          ) : isPresent ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Button
+                                variant="outline"
+                                className="text-xs py-1 px-2"
+                                onClick={() => handleGenerateAttestation(inscription.id)}
+                              >
+                                <Download size={12} className="mr-1 text-accent" />
+                                Générer
+                              </Button>
+                              <label className="cursor-pointer">
+                                <input
+                                  type="file"
+                                  accept=".pdf"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0]
+                                    if (file) handleUploadAttestation(inscription.id, file)
+                                  }}
+                                  className="hidden"
+                                />
+                                <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-medium text-text-secondary border border-border hover:border-accent/40 hover:text-accent cursor-pointer transition-colors">
+                                  <Upload size={12} className="mr-1" />
+                                  Upload
+                                </span>
+                              </label>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-text-secondary">Présence requise</span>
                           )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Button
+                            variant="danger"
+                            onClick={() => handleDeleteInscription(inscription.id)}
+                            className="text-xs py-1 px-2"
+                            aria-label={`Retirer ${inscription.stagiaires?.prenom} ${inscription.stagiaires?.nom}`}
+                          >
+                            <UserMinus size={14} />
+                          </Button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Cartes mobile / tablette */}
+            <div className="lg:hidden space-y-2">
+              {inscriptionsTriees.map((inscription) => {
+                const isPresent = presences[inscription.id] ?? inscription.presence_confirmee
+                return (
+                  <article
+                    key={inscription.id}
+                    className={`${inner} overflow-hidden ${isPresent ? 'border-l-2 border-l-accent' : ''}`}
+                  >
+                    <div className="px-4 py-3 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-text-primary">
+                          {inscription.stagiaires?.prenom} {inscription.stagiaires?.nom}
+                        </p>
+                        <p className="text-xs text-text-secondary truncate">{inscription.stagiaires?.email}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {inscription.attestation_delivree && (
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            <FileCheck size={11} />
+                            Attest.
+                          </span>
+                        )}
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${
+                            isPresent
+                              ? 'bg-accent/15 text-accent border-accent/30'
+                              : 'bg-background text-text-secondary border-border'
+                          }`}
+                        >
+                          {isPresent ? <CheckCircle2 size={11} /> : <Circle size={11} />}
+                          {isPresent ? 'Présent' : 'Absent'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-t border-border bg-background/40">
+                      <label className="flex items-center gap-2 cursor-pointer mr-auto">
+                        <input
+                          type="checkbox"
+                          checked={!!isPresent}
+                          onChange={(e) => handlePresenceChange(inscription.id, e.target.checked)}
+                          className="w-4 h-4 text-accent bg-background border-border rounded focus:ring-accent"
+                        />
+                        <span className="text-xs text-text-secondary">Marquer présent</span>
+                      </label>
+                      {!inscription.attestation_delivree && isPresent && (
+                        <>
+                          <Button
+                            variant="outline"
+                            className="text-xs"
+                            onClick={() => handleGenerateAttestation(inscription.id)}
+                          >
+                            <Download size={12} className="mr-1 text-accent" />
+                            Générer
+                          </Button>
                           <label className="cursor-pointer">
                             <input
                               type="file"
@@ -1197,36 +1356,32 @@ export default function SessionDetailPage() {
                               }}
                               className="hidden"
                             />
-                            <span className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-medium bg-transparent text-white border border-white hover:bg-white/10 cursor-pointer">
-                              <Upload size={14} className="mr-1 text-ringenwald-red" />
-                              Upload attestation
+                            <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium text-white border border-white/30 hover:bg-white/10 cursor-pointer">
+                              <Upload size={12} className="mr-1 text-ringenwald-red" />
+                              Upload
                             </span>
                           </label>
                         </>
-                      ) : (
-                        <span className="text-xs px-2 py-1 rounded bg-accent/20 text-accent border border-accent/30">
-                          ✓ Attestation délivrée
-                        </span>
                       )}
                       <Button
                         variant="danger"
                         onClick={() => handleDeleteInscription(inscription.id)}
-                        className="text-xs"
+                        className="text-xs ml-auto sm:ml-0"
                       >
-                        <UserMinus size={14} className="mr-1" />
+                        <UserMinus size={12} className="mr-1" />
                         Retirer
                       </Button>
                     </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                  </article>
+                )
+              })}
+            </div>
+          </>
         ) : (
-          <div className="text-center py-8">
-            <p className="text-text-secondary mb-4">Aucun stagiaire inscrit pour cette session.</p>
+          <div className={`${inner} text-center py-10 px-4`}>
+            <p className="text-text-secondary mb-2">Aucun stagiaire inscrit pour cette session.</p>
             <p className="text-sm text-text-secondary">
-              Utilisez la section "Ajouter des stagiaires" ci-dessus pour inscrire des stagiaires.
+              Utilisez la section « Ajouter des stagiaires » ci-dessus pour inscrire des stagiaires.
             </p>
           </div>
         )}
@@ -1234,10 +1389,7 @@ export default function SessionDetailPage() {
 
       {session.statut !== 'terminee' && session.statut !== 'annulee' && (
         <div className="flex justify-end mt-6">
-          <Button
-            variant="outline"
-            onClick={handleFinishSession}
-          >
+          <Button variant="outline" onClick={handleFinishSession}>
             Terminer la session
           </Button>
         </div>
@@ -1253,7 +1405,7 @@ export default function SessionDetailPage() {
           <SessionForm
             initialData={{
               module_id: session.module_id || session.modules?.id || '',
-              date: session.date ? new Date(session.date).toISOString().slice(0, 16) : '',
+              date: session.date || '',
               client: session.client || '',
               adresse: session.adresse || '',
               formateur_id: session.formateur_id || session.formateurs?.id || '',

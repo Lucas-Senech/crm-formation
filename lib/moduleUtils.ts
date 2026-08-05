@@ -1,21 +1,21 @@
-import { addMinutes, format } from 'date-fns'
-
-function formatHeureFr(date: Date): string {
-  return format(date, "HH'h'mm")
-}
+import { addMinutes } from 'date-fns'
+import { formatHeureParis } from './sessionDateParis'
 
 /** La durée en base est toujours stockée en minutes. */
 export function formatSessionHoraire(
   sessionDate: string | Date,
   dureeMinutes: number | null | undefined
 ): string {
-  const start = new Date(sessionDate)
-  if (Number.isNaN(start.getTime())) return ''
+  const startLabel = formatHeureParis(sessionDate)
+  if (!startLabel) return ''
 
-  if (!dureeMinutes) return formatHeureFr(start)
+  if (!dureeMinutes) return startLabel
+
+  const start = new Date(sessionDate)
+  if (Number.isNaN(start.getTime())) return startLabel
 
   const end = addMinutes(start, dureeMinutes)
-  return `${formatHeureFr(start)} - ${formatHeureFr(end)}`
+  return `${startLabel} - ${formatHeureParis(end)}`
 }
 
 export function formatModuleDuree(  dureeMinutes: number | null | undefined,

@@ -95,7 +95,7 @@ export default function SessionQuestionnairePage() {
         <img
           src="/logo-ringenwald.svg"
           alt="Ringenwald Incendie"
-          className="h-12 w-auto mx-auto mb-4 object-contain"
+          className="h-20 w-auto mx-auto mb-6 object-contain"
         />
         <h1 className="text-xl font-bold text-white">Questionnaire de satisfaction</h1>
         <p className="text-accent text-sm font-medium mt-2">

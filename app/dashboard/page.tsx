@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
-import { Users, BookOpen, Calendar, UserCheck, Clock, CheckCircle, RefreshCw } from 'lucide-react'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import { usePathname } from 'next/navigation'
+import { Users, BookOpen, Calendar, UserCheck, CheckCircle, MapPin, ArrowRight } from 'lucide-react'
 import StatCard from '@/components/StatCard'
 import Button from '@/components/Button'
 import { format } from 'date-fns'
@@ -14,26 +15,23 @@ interface DashboardData {
     modulesActifs: number
     sessionsPlanifiees: number
     inscriptions: number
-    sessionsEnCours: number
     sessionsTerminees: number
   }
   sessionsAVenir: any[]
 }
 
 export default function DashboardPage() {
+  const pathname = usePathname()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
+  const hasLoadedOnce = useRef(false)
 
-  const loadDashboard = useCallback(async (showRefreshing = false) => {
-    if (showRefreshing) {
-      setRefreshing(true)
-    } else {
+  const loadDashboard = useCallback(async (background = false) => {
+    if (!background) {
       setLoading(true)
     }
-    
+
     try {
-      // Ajouter un timestamp pour éviter le cache
       const res = await fetch(`/api/dashboard?t=${Date.now()}`, {
         cache: 'no-store',
         headers: {
@@ -41,216 +39,152 @@ export default function DashboardPage() {
           'Pragma': 'no-cache',
         },
       })
-      
+
       if (!res.ok) {
         throw new Error(`Erreur HTTP: ${res.status}`)
       }
-      
+
       const dashboardData = await res.json()
-      
-      // Vérifier que les données sont valides
+
       if (dashboardData && dashboardData.stats) {
         setData(dashboardData)
+        hasLoadedOnce.current = true
       } else {
         console.error('Données invalides reçues:', dashboardData)
       }
     } catch (error) {
       console.error('Erreur chargement dashboard:', error)
-      // Ne pas vider les données en cas d'erreur pour garder l'affichage
     } finally {
       setLoading(false)
-      setRefreshing(false)
     }
   }, [])
 
   useEffect(() => {
-    loadDashboard()
-  }, [loadDashboard])
+    if (pathname !== '/dashboard') return
+    loadDashboard(hasLoadedOnce.current)
+  }, [pathname, loadDashboard])
 
-  // Recharger quand la page redevient visible
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && pathname === '/dashboard') {
         loadDashboard(true)
       }
-    }
-
-    const handleFocus = () => {
-      loadDashboard(true)
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
-    window.addEventListener('focus', handleFocus)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [pathname, loadDashboard])
 
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      window.removeEventListener('focus', handleFocus)
-    }
-  }, [loadDashboard])
-
-  // Recharger automatiquement toutes les 15 secondes pour plus de réactivité
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // Ne recharger que si la page est visible
-      if (document.visibilityState === 'visible') {
-        loadDashboard(true)
-      }
-    }, 15000) // 15 secondes pour plus de réactivité
-
-    return () => clearInterval(interval)
-  }, [loadDashboard])
-
-  // Écouter les événements de navigation pour recharger quand on revient sur le dashboard
-  useEffect(() => {
-    const handleRouteChange = () => {
-      // Recharger après un court délai pour laisser le temps aux autres pages de sauvegarder
-      setTimeout(() => {
-        if (window.location.pathname === '/dashboard') {
-          loadDashboard(true)
-        }
-      }, 500)
-    }
-
-    // Écouter les changements de route Next.js
-    window.addEventListener('popstate', handleRouteChange)
-    
-    return () => {
-      window.removeEventListener('popstate', handleRouteChange)
-    }
-  }, [loadDashboard])
-
-  // Afficher les données même si en cours de rechargement (pour éviter le flash)
   if (loading && !data) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="text-center text-text-secondary">Chargement...</div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="text-center text-text-secondary">Chargement…</div>
       </div>
     )
   }
 
   if (!data) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="text-center text-ringenwald-red">Erreur lors du chargement des données</div>
         <div className="text-center mt-4">
-          <Button onClick={() => loadDashboard(false)}>
-            Réessayer
-          </Button>
+          <Button onClick={() => loadDashboard(false)}>Réessayer</Button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold text-white">
-          Dashboard
-        </h1>
-        <Button
-          variant="outline"
-          onClick={() => loadDashboard(true)}
-          disabled={refreshing || loading}
-        >
-          <RefreshCw 
-            size={18} 
-            className={`mr-2 text-ringenwald-red ${refreshing ? 'animate-spin' : ''}`} 
-          />
-          {refreshing ? 'Actualisation...' : 'Actualiser'}
-        </Button>
-      </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <header className="mb-10">
+        <p className="text-accent/90 text-xs font-semibold uppercase tracking-widest mb-2">
+          CRM Formation
+        </p>
+        <h1 className="text-3xl sm:text-4xl font-bold text-white">Tableau de bord</h1>
+        <p className="text-text-secondary mt-2 capitalize">
+          {format(new Date(), 'EEEE d MMMM yyyy', { locale: fr })}
+        </p>
+      </header>
 
-      {/* Statistiques principales */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard
-          title="Stagiaires"
-          value={data.stats.stagiaires}
-          icon={Users}
-          variant="blue"
-        />
-        <StatCard
-          title="Modules actifs"
-          value={data.stats.modulesActifs}
-          icon={BookOpen}
-          variant="red"
-        />
+      <section className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5 mb-10">
+        <StatCard title="Stagiaires" value={data.stats.stagiaires} icon={Users} variant="blue" />
+        <StatCard title="Modules actifs" value={data.stats.modulesActifs} icon={BookOpen} variant="red" />
         <StatCard
           title="Sessions planifiées"
           value={data.stats.sessionsPlanifiees}
           icon={Calendar}
           variant="blue"
         />
-        <StatCard
-          title="Inscriptions"
-          value={data.stats.inscriptions}
-          icon={UserCheck}
-          variant="red"
-        />
-      </div>
-
-      {/* Statistiques secondaires */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <StatCard
-          title="Sessions en cours"
-          value={data.stats.sessionsEnCours}
-          icon={Clock}
-          variant="red"
-        />
+        <StatCard title="Inscriptions" value={data.stats.inscriptions} icon={UserCheck} variant="red" />
         <StatCard
           title="Sessions terminées"
           value={data.stats.sessionsTerminees}
           icon={CheckCircle}
           variant="blue"
         />
-      </div>
+      </section>
 
-      <div className="mb-8">
-        <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-accent">
-              3 prochaines formations
-            </h2>
-            {data.sessionsAVenir.length > 0 && (
-              <span className="text-sm text-text-secondary">
-                {data.sessionsAVenir.length} session{data.sessionsAVenir.length > 1 ? 's' : ''}
-              </span>
-            )}
+      <section className="bg-card border border-border/80 rounded-xl shadow-lg shadow-black/25 overflow-hidden">
+        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-border bg-background/40">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-accent/15 border border-accent/25">
+              <Calendar className="text-accent" size={20} />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Prochaines formations</h2>
+              <p className="text-xs text-text-secondary">Les 3 prochaines sessions</p>
+            </div>
           </div>
-          <div className="space-y-3">
-            {!data.sessionsAVenir || data.sessionsAVenir.length === 0 ? (
-              <p className="text-text-secondary">Aucune session à venir</p>
-            ) : (
-              data.sessionsAVenir.map((session: any) => (
+          <Link
+            href="/sessions"
+            className="text-sm text-accent hover:text-white transition-colors flex items-center gap-1 shrink-0"
+          >
+            Toutes les sessions
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+
+        <div className="p-4 sm:p-6">
+          {!data.sessionsAVenir || data.sessionsAVenir.length === 0 ? (
+            <p className="text-text-secondary text-center py-8">Aucune session à venir</p>
+          ) : (
+            <div className="space-y-3">
+              {data.sessionsAVenir.map((session: any) => (
                 <Link
                   key={session.id}
                   href={`/sessions/${session.id}`}
-                  className="block p-4 bg-background border border-border rounded-lg hover:border-ringenwald-red hover:shadow-lg hover:shadow-ringenwald-red/10 transition-all"
+                  className="group flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-lg bg-background/60 border border-border hover:border-accent/40 hover:bg-background transition-all"
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-text-primary">
-                        {session.modules?.code && session.modules?.titre
-                          ? `${session.modules.code} - ${session.modules.titre}`
-                          : 'Session sans module'}
+                  <div className="min-w-0 flex-1 border-l-2 border-accent/60 pl-4 group-hover:border-accent transition-colors">
+                    <p className="font-medium text-text-primary truncate">
+                      {session.modules?.code && session.modules?.titre
+                        ? `${session.modules.code} — ${session.modules.titre}`
+                        : 'Session sans module'}
+                    </p>
+                    <p className="text-sm text-accent mt-1">
+                      {format(new Date(session.date), 'dd MMMM yyyy · HH:mm', { locale: fr })}
+                    </p>
+                    {session.client && (
+                      <p className="text-sm text-text-secondary mt-1 truncate">{session.client}</p>
+                    )}
+                    {session.adresse && (
+                      <p className="text-xs text-text-secondary mt-1 flex items-start gap-1 truncate">
+                        <MapPin size={12} className="shrink-0 mt-0.5" />
+                        {session.adresse}
                       </p>
-                      <p className="text-sm text-text-secondary">
-                        {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
-                      </p>
-                      <p className="text-sm text-text-secondary">Client: {session.client}</p>
-                      <p className="text-sm text-text-secondary">Adresse: {session.adresse}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-text-secondary">
-                        {session.places_disponibles} place{session.places_disponibles !== 1 ? 's' : ''}/{session.places_max} place{session.places_max !== 1 ? 's' : ''}
-                      </p>
-                    </div>
+                    )}
+                  </div>
+                  <div className="sm:text-right shrink-0 pl-4 sm:pl-0">
+                    <span className="inline-block text-xs font-medium px-3 py-1.5 rounded-full bg-card border border-border text-text-secondary">
+                      {session.places_disponibles}/{session.places_max} places
+                    </span>
                   </div>
                 </Link>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      </section>
     </div>
   )
 }

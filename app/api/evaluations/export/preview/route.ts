@@ -12,7 +12,7 @@ export async function GET() {
   }
 
   const rows = getSampleQuestionnaireExportRows()
-  const buffer = buildQuestionnaireExcelBuffer(rows)
+  const buffer = await buildQuestionnaireExcelBuffer(rows)
   const filename = questionnaireExportFilename({}, rows)
 
   return new NextResponse(new Uint8Array(buffer), {

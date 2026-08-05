@@ -284,19 +284,18 @@ function EvaluationsPageContent() {
           </div>
           <div>
             <label className="block text-xs text-text-secondary mb-1">Client</label>
-            <input
-              type="text"
-              list="evaluation-clients"
-              placeholder="Tous les clients"
+            <select
               value={exportFilters.client ?? ''}
               onChange={(e) => updateExportFilter({ client: e.target.value })}
               className="w-full px-3 py-2 bg-background border border-border rounded-lg text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-            <datalist id="evaluation-clients">
+            >
+              <option value="">Tous les clients</option>
               {clientOptions.map((client) => (
-                <option key={client} value={client} />
+                <option key={client} value={client}>
+                  {client}
+                </option>
               ))}
-            </datalist>
+            </select>
           </div>
           <div>
             <label className="block text-xs text-text-secondary mb-1">Formation</label>

@@ -3,8 +3,15 @@
 import { useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { LogIn } from 'lucide-react'
-import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import Button from '@/components/Button'
+
+function mapClientError(message: string): string {
+  const lower = message.toLowerCase()
+  if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('connection')) {
+    return 'Impossible de contacter le serveur. Vérifiez votre connexion internet et réessayez.'
+  }
+  return message
+}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -19,27 +26,26 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const supabase = createSupabaseBrowserClient()
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
       })
 
-      if (error) {
-        // Message plus clair pour l'utilisateur
-        if (error.message.toLowerCase().includes('invalid login credentials')) {
-          setError('Identifiants incorrects. Vérifiez votre email et votre mot de passe.')
-        } else {
-          setError(error.message)
-        }
+      const data = await res.json().catch(() => ({}))
+
+      if (!res.ok) {
+        setError(data.error || 'Identifiants incorrects.')
         return
       }
 
-      // Connexion réussie → rafraîchir la session côté serveur puis rediriger
       router.refresh()
       router.push('/dashboard')
     } catch (err: any) {
-      setError(err.message || 'Erreur lors de la connexion.')
+      setError(mapClientError(err.message || 'Erreur lors de la connexion.'))
     } finally {
       setLoading(false)
     }

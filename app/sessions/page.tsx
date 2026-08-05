@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Search, Edit, Trash2, Eye } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Eye, Calendar, MapPin, User, ArrowRight } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
@@ -138,10 +138,16 @@ export default function SessionsPage() {
 
   const getStatutColor = (statut: string) => {
     switch (statut) {
-      case 'planifiee': return 'bg-accent/20 text-accent border border-accent/30'
-      case 'terminee': return 'bg-ringenwald-red/20 text-ringenwald-red border border-ringenwald-red/30'
-      case 'annulee': return 'bg-ringenwald-red/20 text-ringenwald-red border border-ringenwald-red/30'
-      default: return 'bg-card border border-border text-text-secondary'
+      case 'planifiee':
+        return 'bg-accent/15 text-accent border border-accent/30'
+      case 'en_cours':
+        return 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+      case 'terminee':
+        return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+      case 'annulee':
+        return 'bg-ringenwald-red/15 text-ringenwald-red border border-ringenwald-red/30'
+      default:
+        return 'bg-card border border-border text-text-secondary'
     }
   }
 
@@ -191,73 +197,81 @@ export default function SessionsPage() {
         <div className="text-center text-text-secondary py-12">Aucune session trouvée</div>
       ) : (
         <div className="space-y-4">
-          {sessions.map(session => (
-            <div
+          {sessions.map((session) => (
+            <article
               key={session.id}
-              className={`bg-card border ${
-                sessions.indexOf(session) % 2 === 0
-                  ? 'border-accent/20 hover:border-accent/40 hover:shadow-accent/5'
-                  : 'border-ringenwald-red/20 hover:border-ringenwald-red/40 hover:shadow-ringenwald-red/5'
-              } rounded-lg p-6 hover:shadow-lg transition-all`}
+              className="group bg-card border border-border/80 rounded-xl overflow-hidden hover:border-accent/35 hover:shadow-lg hover:shadow-black/20 transition-all"
             >
-              <div className="flex flex-col space-y-3">
-                {/* Titre + statut */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-text-primary">
-                    {session.modules?.code} - {session.modules?.titre}
-                  </h3>
-                  <span className={`px-2 py-1 text-xs rounded ${getStatutColor(session.statut)}`}>
-                    {formatSessionStatut(session.statut)}
-                  </span>
-                </div>
+              <Link href={`/sessions/${session.id}`} className="block p-5">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                  <div className="min-w-0 flex-1 border-l-2 border-accent/50 pl-4 group-hover:border-accent transition-colors">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <h3 className="text-lg font-semibold text-white group-hover:text-accent transition-colors">
+                        {session.modules?.code} — {session.modules?.titre}
+                      </h3>
+                      <span className={`px-2.5 py-0.5 text-xs font-medium rounded-md ${getStatutColor(session.statut)}`}>
+                        {formatSessionStatut(session.statut)}
+                      </span>
+                    </div>
 
-                {/* Infos principales */}
-                <div className="space-y-1 text-sm text-text-secondary">
-                  <p>
-                    {format(new Date(session.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
-                  </p>
-                  <p>Client: {session.client}</p>
-                  <p>Adresse: {session.adresse}</p>
-                  {session.formateurs && (
-                    <p>
-                      Formateur: {session.formateurs.prenom} {session.formateurs.nom}
+                    <p className="text-sm text-accent font-medium flex items-center gap-2">
+                      <Calendar size={14} className="shrink-0" />
+                      {format(new Date(session.date), 'dd MMMM yyyy · HH:mm', { locale: fr })}
                     </p>
-                  )}
-                </div>
 
-                {/* Places + actions */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 mt-2 border-t border-border/60">
-                  <p className="text-sm text-text-secondary">
-                    Places : {session.places_disponibles} / {session.places_max}
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                    <Link href={`/sessions/${session.id}`} className="w-full sm:w-auto">
-                      <Button variant="outline" className="w-full sm:w-auto">
-                        <Eye size={16} className="mr-1 text-ringenwald-red" />
-                        Voir
-                      </Button>
-                    </Link>
-                    <Button
-                      variant="outline"
-                      className="w-full sm:w-auto"
-                      onClick={() => {
-                        setEditingSession(session)
-                        setIsModalOpen(true)
-                      }}
-                    >
-                      <Edit size={16} />
-                    </Button>
-                    <Button
-                      variant="danger"
-                      className="w-full sm:w-auto"
-                      onClick={() => handleDelete(session.id)}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
+                    <p className="text-sm text-text-secondary mt-2 truncate">{session.client}</p>
+
+                    <p className="text-xs text-text-secondary mt-1 flex items-start gap-1.5 line-clamp-2">
+                      <MapPin size={12} className="shrink-0 mt-0.5 text-accent/80" />
+                      {session.adresse}
+                    </p>
+
+                    {session.formateurs && (
+                      <p className="text-xs text-text-secondary mt-2 flex items-center gap-1.5">
+                        <User size={12} className="shrink-0 text-accent/80" />
+                        {session.formateurs.prenom} {session.formateurs.nom}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex sm:flex-col items-start sm:items-end gap-3 shrink-0">
+                    <span className="inline-block text-xs font-medium px-3 py-1.5 rounded-full bg-background border border-border text-text-secondary">
+                      {session.places_disponibles}/{session.places_max} places
+                    </span>
+                    <ArrowRight
+                      size={18}
+                      className="text-text-secondary opacity-0 group-hover:opacity-100 group-hover:text-accent transition-all hidden sm:block"
+                    />
                   </div>
                 </div>
+              </Link>
+
+              <div className="flex items-center gap-2 px-4 py-3 border-t border-border bg-background/50">
+                <Link href={`/sessions/${session.id}`} className="flex-1 sm:flex-none">
+                  <Button variant="outline" className="w-full sm:w-auto text-sm">
+                    <Eye size={16} className="mr-1.5 text-ringenwald-red" />
+                    Voir
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  aria-label="Modifier"
+                  onClick={() => {
+                    setEditingSession(session)
+                    setIsModalOpen(true)
+                  }}
+                >
+                  <Edit size={16} />
+                </Button>
+                <Button
+                  variant="danger"
+                  aria-label="Supprimer"
+                  onClick={() => handleDelete(session.id)}
+                >
+                  <Trash2 size={16} />
+                </Button>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

@@ -75,3 +75,82 @@ export function sessionDateToDatetimeLocalValue(isoDate: string | null | undefin
   if (!y || !m || !day || h == null || min == null) return ''
   return `${y}-${m}-${day}T${h.padStart(2, '0')}:${min.padStart(2, '0')}`
 }
+
+const parisLocalFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: PARIS,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+function parisLocalString(ms: number): string {
+  const parts = parisLocalFormatter.formatToParts(new Date(ms))
+  const y = parts.find((p) => p.type === 'year')!.value
+  const m = parts.find((p) => p.type === 'month')!.value
+  const d = parts.find((p) => p.type === 'day')!.value
+  const h = parts.find((p) => p.type === 'hour')!.value
+  const min = parts.find((p) => p.type === 'minute')!.value
+  return `${y}-${m}-${d}T${h}:${min}`
+}
+
+/**
+ * Interprète YYYY-MM-DDTHH:mm comme date/heure à Paris et renvoie un ISO UTC pour la BDD.
+ */
+export function datetimeLocalParisToIso(localValue: string): string {
+  const match = localValue.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/)
+  if (!match) {
+    const d = new Date(localValue)
+    return Number.isNaN(d.getTime()) ? localValue : d.toISOString()
+  }
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const target = `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}`
+
+  let lo = Date.UTC(year, month - 1, day - 1, 0, 0)
+  let hi = Date.UTC(year, month - 1, day + 2, 0, 0)
+
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    const current = parisLocalString(mid)
+    if (current === target) return new Date(mid).toISOString()
+    if (current < target) lo = mid + 60_000
+    else hi = mid - 60_000
+  }
+
+  const fallback = new Date(localValue)
+  return Number.isNaN(fallback.getTime()) ? localValue : fallback.toISOString()
+}
+
+/** Date longue à Paris pour attestations (ex. « 8 mai 2026 »). */
+export function formatSessionDateLongParis(isoDate: string | Date | null | undefined): string {
+  if (isoDate == null || isoDate === '') return '—'
+  const d = typeof isoDate === 'string' ? new Date(isoDate) : isoDate
+  if (Number.isNaN(d.getTime())) return '—'
+  return new Intl.DateTimeFormat('fr-FR', {
+    timeZone: PARIS,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(d)
+}
+
+/** Heure à Paris (ex. « 16h15 »). */
+export function formatHeureParis(isoDate: string | Date | null | undefined): string {
+  if (isoDate == null || isoDate === '') return ''
+  const d = typeof isoDate === 'string' ? new Date(isoDate) : isoDate
+  if (Number.isNaN(d.getTime())) return ''
+  const parts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: PARIS,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d)
+  const h = parts.find((p) => p.type === 'hour')?.value ?? '00'
+  const min = parts.find((p) => p.type === 'minute')?.value ?? '00'
+  return `${h}h${min}`
+}

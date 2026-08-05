@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Search, Edit, Trash2, Eye, Upload } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Eye, Upload, ArrowRight } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import StagiaireForm from '@/components/StagiaireForm'
@@ -199,46 +199,60 @@ export default function StagiairesPage() {
       ) : stagiaires.length === 0 ? (
         <div className="text-center text-text-secondary py-12">Aucun stagiaire trouvé</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {stagiaires.map(stagiaire => (
-            <div key={stagiaire.id} className={`bg-card border ${stagiaires.indexOf(stagiaire) % 2 === 0 ? 'border-accent/20 hover:border-accent/40 hover:shadow-accent/5' : 'border-ringenwald-red/20 hover:border-ringenwald-red/40 hover:shadow-ringenwald-red/5'} rounded-lg p-6 hover:shadow-lg transition-all cursor-pointer`}>
-              <Link href={`/stagiaires/${stagiaire.id}`} className="block">
-                <h3 className="text-lg font-semibold text-text-primary mb-2 hover:text-accent transition-colors">
-                  {stagiaire.prenom} {stagiaire.nom}
-                </h3>
-                <p className="text-sm text-text-secondary mb-1">{stagiaire.email}</p>
-                {stagiaire.telephone && (
-                  <p className="text-sm text-text-secondary mb-1">{stagiaire.telephone}</p>
-                )}
-                {stagiaire.entreprise && (
-                  <p className="text-sm text-text-secondary mb-1">{stagiaire.entreprise}</p>
-                )}
-                <p className="text-sm text-text-secondary mb-4">{stagiaire.fonction}</p>
-              </Link>
-              <div className="flex space-x-2 mt-4" onClick={(e) => e.stopPropagation()}>
-                <Link href={`/stagiaires/${stagiaire.id}`} className="flex-1">
-                  <Button variant="outline" className="w-full">
-                    <Eye size={16} className="mr-1 text-ringenwald-red" />
-                    Voir détails
-                  </Button>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {stagiaires.map((stagiaire) => (
+              <article
+                key={stagiaire.id}
+                className="group bg-card border border-border/80 rounded-xl overflow-hidden hover:border-accent/35 hover:shadow-lg hover:shadow-black/20 transition-all"
+              >
+                <Link href={`/stagiaires/${stagiaire.id}`} className="block p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-lg font-semibold text-white group-hover:text-accent transition-colors truncate">
+                        {stagiaire.prenom} {stagiaire.nom}
+                      </h3>
+                      {stagiaire.entreprise && (
+                        <p className="mt-1.5 text-sm text-accent/90 truncate">
+                          {stagiaire.entreprise}
+                        </p>
+                      )}
+                    </div>
+                    <ArrowRight
+                      size={18}
+                      className="text-text-secondary opacity-0 group-hover:opacity-100 group-hover:text-accent transition-all shrink-0 mt-1"
+                    />
+                  </div>
                 </Link>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setEditingStagiaire(stagiaire)
-                    setIsModalOpen(true)
-                  }}
+
+                <div
+                  className="flex items-center gap-2 px-4 py-3 border-t border-border bg-background/50"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <Edit size={16} />
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={() => handleDelete(stagiaire.id)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </div>
-            </div>
+                  <Link href={`/stagiaires/${stagiaire.id}`} className="flex-1">
+                    <Button variant="outline" className="w-full text-sm">
+                      <Eye size={16} className="mr-1.5 text-ringenwald-red" />
+                      Voir détails
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    aria-label="Modifier"
+                    onClick={() => {
+                      setEditingStagiaire(stagiaire)
+                      setIsModalOpen(true)
+                    }}
+                  >
+                    <Edit size={16} />
+                  </Button>
+                  <Button
+                    variant="danger"
+                    aria-label="Supprimer"
+                    onClick={() => handleDelete(stagiaire.id)}
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
+              </article>
           ))}
         </div>
       )}

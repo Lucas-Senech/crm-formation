@@ -12,6 +12,10 @@ import { fr } from 'date-fns/locale'
 import { formatModuleDureeShort } from '@/lib/moduleUtils'
 import { getRouteParamId } from '@/lib/routeParams'
 
+const lightPanel =
+  'bg-[#e2e5eb] border border-[#c8cdd6] rounded-xl p-6 shadow-sm shadow-black/10'
+const lightInner = 'bg-[#d8dce3] border border-[#c0c6d0] rounded-lg'
+
 interface Stagiaire {
   id: string
   nom: string
@@ -138,70 +142,70 @@ export default function StagiaireDetailPage() {
         </div>
       </div>
 
-      <div className="bg-card border border-accent/20 rounded-lg p-6 mb-6 shadow-lg shadow-accent/5">
+      <div className={`${lightPanel} mb-6`}>
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">
+            <h1 className="text-3xl font-bold text-gray-800 mb-2">
               {stagiaire.prenom} {stagiaire.nom}
             </h1>
             {stagiaire.entreprise && (
-              <p className="text-text-secondary">{stagiaire.entreprise}</p>
+              <p className="text-gray-600">{stagiaire.entreprise}</p>
             )}
           </div>
           {stagiaire.inscriptions && stagiaire.inscriptions.length > 0 && (
             <div className="text-right">
               <p className="text-2xl font-bold text-ringenwald-red">{stagiaire.inscriptions.length}</p>
-              <p className="text-sm text-text-secondary">Inscription{stagiaire.inscriptions.length > 1 ? 's' : ''}</p>
+              <p className="text-sm text-gray-500">Inscription{stagiaire.inscriptions.length > 1 ? 's' : ''}</p>
             </div>
           )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <h3 className="text-sm font-medium text-text-secondary mb-2">📧 Email</h3>
-            <p className="text-text-primary text-lg">{stagiaire.email}</p>
+            <h3 className="text-sm font-medium text-gray-500 mb-2">📧 Email</h3>
+            <p className="text-gray-800 text-lg">{stagiaire.email}</p>
           </div>
           {stagiaire.telephone && (
             <div>
-              <h3 className="text-sm font-medium text-text-secondary mb-2">📞 Téléphone</h3>
-              <p className="text-text-primary text-lg">{stagiaire.telephone}</p>
+              <h3 className="text-sm font-medium text-gray-500 mb-2">📞 Téléphone</h3>
+              <p className="text-gray-800 text-lg">{stagiaire.telephone}</p>
             </div>
           )}
           {stagiaire.entreprise && (
             <div>
-              <h3 className="text-sm font-medium text-text-secondary mb-2">🏢 Entreprise</h3>
-              <p className="text-text-primary text-lg">{stagiaire.entreprise}</p>
+              <h3 className="text-sm font-medium text-gray-500 mb-2">🏢 Entreprise</h3>
+              <p className="text-gray-800 text-lg">{stagiaire.entreprise}</p>
             </div>
           )}
           <div>
-            <h3 className="text-sm font-medium text-text-secondary mb-2">💼 Fonction</h3>
-            <p className="text-text-primary text-lg">{stagiaire.fonction}</p>
+            <h3 className="text-sm font-medium text-gray-500 mb-2">💼 Fonction</h3>
+            <p className="text-gray-800 text-lg">{stagiaire.fonction}</p>
           </div>
           {stagiaire.date_naissance && (
             <div>
-              <h3 className="text-sm font-medium text-text-secondary mb-2">🎂 Date de naissance</h3>
-              <p className="text-text-primary">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">🎂 Date de naissance</h3>
+              <p className="text-gray-800">
                 {format(new Date(stagiaire.date_naissance), 'dd MMMM yyyy', { locale: fr })}
               </p>
             </div>
           )}
           {stagiaire.sexe && (
             <div>
-              <h3 className="text-sm font-medium text-text-secondary mb-2">👤 Sexe</h3>
-              <p className="text-text-primary">{stagiaire.sexe}</p>
+              <h3 className="text-sm font-medium text-gray-500 mb-2">👤 Sexe</h3>
+              <p className="text-gray-800">{stagiaire.sexe}</p>
             </div>
           )}
           {stagiaire.niveau_etude && (
             <div>
-              <h3 className="text-sm font-medium text-text-secondary mb-2">🎓 Niveau d'étude</h3>
-              <p className="text-text-primary">{stagiaire.niveau_etude}</p>
+              <h3 className="text-sm font-medium text-gray-500 mb-2">🎓 Niveau d'étude</h3>
+              <p className="text-gray-800">{stagiaire.niveau_etude}</p>
             </div>
           )}
           {stagiaire.notes && (
             <div className="md:col-span-2">
-              <h3 className="text-sm font-medium text-text-secondary mb-2">📝 Notes</h3>
-              <div className="bg-background border border-border rounded-lg p-4">
-                <p className="text-text-primary whitespace-pre-wrap">{stagiaire.notes}</p>
+              <h3 className="text-sm font-medium text-gray-500 mb-2">📝 Notes</h3>
+              <div className={`${lightInner} p-4`}>
+                <p className="text-gray-800 whitespace-pre-wrap">{stagiaire.notes}</p>
               </div>
             </div>
           )}
@@ -210,7 +214,7 @@ export default function StagiaireDetailPage() {
 
       {/* Inscriptions */}
       {stagiaire.inscriptions && stagiaire.inscriptions.length > 0 ? (
-        <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
+        <div className={`${lightPanel} mb-6`}>
           <h2 className="text-xl font-semibold text-ringenwald-red mb-4">
             Inscriptions ({stagiaire.inscriptions.length})
           </h2>
@@ -219,40 +223,40 @@ export default function StagiaireDetailPage() {
               <Link
                 key={inscription.id}
                 href={`/sessions/${inscription.sessions?.id}`}
-                className="block p-5 bg-background border border-border rounded-lg hover:border-ringenwald-red hover:shadow-lg transition-all"
+                className={`block p-5 ${lightInner} hover:border-ringenwald-red hover:shadow-md transition-all`}
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center space-x-3 mb-2">
-                      <p className="font-semibold text-lg text-text-primary">
+                      <p className="font-semibold text-lg text-gray-800">
                         {inscription.sessions?.modules?.code} - {inscription.sessions?.modules?.titre}
                       </p>
                       <span className={`px-2 py-1 text-xs rounded ${
-                        inscription.statut === 'confirme' ? 'bg-accent/20 text-accent border border-accent/30' :
-                        inscription.statut === 'inscrit' ? 'bg-accent-light/20 text-accent-light border border-accent-light/30' :
-                        inscription.statut === 'annule' ? 'bg-ringenwald-red/20 text-ringenwald-red border border-ringenwald-red/30' :
-                        'bg-card border border-border text-text-secondary'
+                        inscription.statut === 'confirme' ? 'bg-accent/15 text-accent border border-accent/30' :
+                        inscription.statut === 'inscrit' ? 'bg-sky-50 text-sky-700 border border-sky-200' :
+                        inscription.statut === 'annule' ? 'bg-red-50 text-ringenwald-red border border-red-200' :
+                        'bg-[#cdd2db] border border-[#b8bec8] text-gray-700'
                       }`}>
                         {inscription.statut}
                       </span>
                     </div>
                     {inscription.sessions?.date && (
-                      <p className="text-sm text-text-secondary mb-1">
+                      <p className="text-sm text-gray-600 mb-1">
                         📅 {format(new Date(inscription.sessions.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
                       </p>
                     )}
                     {inscription.sessions?.client && (
-                      <p className="text-sm text-text-secondary mb-1">
+                      <p className="text-sm text-gray-600 mb-1">
                         🏢 Client: {inscription.sessions.client}
                       </p>
                     )}
                     {inscription.sessions?.adresse && (
-                      <p className="text-sm text-text-secondary mb-1">
+                      <p className="text-sm text-gray-600 mb-1">
                         📍 Adresse: {inscription.sessions.adresse}
                       </p>
                     )}
                     {inscription.sessions?.modules?.duree && (
-                      <p className="text-sm text-text-secondary mb-1">
+                      <p className="text-sm text-gray-600 mb-1">
                         ⏱️ Durée: {formatModuleDureeShort(
                           inscription.sessions.modules.duree,
                           inscription.sessions.modules.duree_unite
@@ -267,24 +271,24 @@ export default function StagiaireDetailPage() {
                     <div className="flex flex-wrap gap-3 mt-3">
                       <span className={`text-xs px-2 py-1 rounded ${
                         inscription.presence_confirmee 
-                          ? 'bg-accent/20 text-accent border border-accent/30' 
-                          : 'bg-card border border-border text-text-secondary'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                          : 'bg-[#cdd2db] border border-[#b8bec8] text-gray-700'
                       }`}>
                         {inscription.presence_confirmee ? '✓ Présent' : '✗ Absent'}
                       </span>
                       {inscription.attestation_delivree && (
-                        <span className="text-xs px-2 py-1 rounded bg-accent/20 text-accent border border-accent/30">
+                        <span className="text-xs px-2 py-1 rounded bg-accent/10 text-accent border border-accent/25">
                           📄 Attestation délivrée
                         </span>
                       )}
                       {inscription.evaluation && (
-                        <span className="text-xs px-2 py-1 rounded bg-accent-light/20 text-accent-light border border-accent-light/30">
+                        <span className="text-xs px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">
                           ⭐ Note: {inscription.evaluation}/10
                         </span>
                       )}
                     </div>
-                    <div className="mt-3 pt-3 border-t border-border">
-                      <p className="text-xs text-text-secondary">
+                    <div className="mt-3 pt-3 border-t border-[#c0c6d0]">
+                      <p className="text-xs text-gray-500">
                         Inscrit le {inscription.date_inscription && format(new Date(inscription.date_inscription), 'dd MMMM yyyy', { locale: fr })}
                         {inscription.date_presence && (
                           <span className="ml-3">
@@ -298,7 +302,7 @@ export default function StagiaireDetailPage() {
                         )}
                       </p>
                       {inscription.commentaire && (
-                        <p className="text-xs text-text-secondary mt-2 italic">
+                        <p className="text-xs text-gray-500 mt-2 italic">
                           💬 "{inscription.commentaire}"
                         </p>
                       )}
@@ -310,15 +314,15 @@ export default function StagiaireDetailPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
+        <div className={`${lightPanel} mb-6`}>
           <h2 className="text-xl font-semibold text-ringenwald-red mb-4">Inscriptions</h2>
-          <p className="text-text-secondary">Aucune inscription pour ce stagiaire.</p>
+          <p className="text-gray-600">Aucune inscription pour ce stagiaire.</p>
         </div>
       )}
 
       {/* Attestations */}
       {stagiaire.inscriptions && stagiaire.inscriptions.filter((insc: any) => insc.attestation_delivree).length > 0 ? (
-        <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
+        <div className={lightPanel}>
           <h2 className="text-xl font-semibold text-ringenwald-red mb-4">
             📄 Attestations ({stagiaire.inscriptions.filter((insc: any) => insc.attestation_delivree).length})
           </h2>
@@ -328,25 +332,25 @@ export default function StagiaireDetailPage() {
               .map((inscription: any) => (
                 <div
                   key={inscription.id}
-                  className="p-5 bg-background border border-accent/30 rounded-lg hover:border-accent transition-all"
+                  className={`p-5 ${lightInner} hover:border-accent transition-all`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center space-x-3 mb-2">
-                        <p className="font-semibold text-lg text-text-primary">
+                        <p className="font-semibold text-lg text-gray-800">
                           {inscription.sessions?.modules?.code} - {inscription.sessions?.modules?.titre}
                         </p>
-                        <span className="px-2 py-1 text-xs rounded bg-accent/20 text-accent border border-accent/30">
+                        <span className="px-2 py-1 text-xs rounded bg-accent/10 text-accent border border-accent/25">
                           📄 Attestation délivrée
                         </span>
                       </div>
                       {inscription.sessions?.date && (
-                        <p className="text-sm text-text-secondary mb-1">
+                        <p className="text-sm text-gray-600 mb-1">
                           📅 Formation suivie le {format(new Date(inscription.sessions.date), 'dd MMMM yyyy à HH:mm', { locale: fr })}
                         </p>
                       )}
                       {inscription.date_attestation && (
-                        <p className="text-sm text-text-secondary mb-1">
+                        <p className="text-sm text-gray-600 mb-1">
                           📆 Attestation délivrée le {format(new Date(inscription.date_attestation), 'dd MMMM yyyy', { locale: fr })}
                         </p>
                       )}
@@ -356,12 +360,12 @@ export default function StagiaireDetailPage() {
                         </p>
                       )}
                       {inscription.sessions?.client && (
-                        <p className="text-sm text-text-secondary mb-1">
+                        <p className="text-sm text-gray-600 mb-1">
                           🏢 Client: {inscription.sessions.client}
                         </p>
                       )}
                       {inscription.sessions?.adresse && (
-                        <p className="text-sm text-text-secondary mb-1">
+                        <p className="text-sm text-gray-600 mb-1">
                           📍 Lieu: {inscription.sessions.adresse}
                         </p>
                       )}
@@ -385,9 +389,9 @@ export default function StagiaireDetailPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">
+        <div className={lightPanel}>
           <h2 className="text-xl font-semibold text-ringenwald-red mb-4">📄 Attestations</h2>
-          <p className="text-text-secondary">Aucune attestation délivrée pour ce stagiaire.</p>
+          <p className="text-gray-600">Aucune attestation délivrée pour ce stagiaire.</p>
         </div>
       )}
 

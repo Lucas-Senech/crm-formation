@@ -18,6 +18,10 @@ export const EVALUATION_SELECT = `
     modules (
       code,
       titre
+    ),
+    formateurs (
+      nom,
+      prenom
     )
   )
 `

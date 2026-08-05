@@ -1,10 +1,9 @@
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
 import { supabaseAdmin } from './supabase'
 import { generateAttestationPDF } from './generateAttestation'
 import { getAttestationOptionalText, type AttestationData } from './attestationPositions'
 import { extractAttestationStorageKeyFromUrl } from './attestationStorageDownload'
 import { buildAttestationStorageKey } from './attestationStoragePath'
+import { formatSessionDateLongParis } from './sessionDateParis'
 
 export const INSCRIPTION_ATTESTATION_SELECT = `
   id,
@@ -108,9 +107,8 @@ export function normalizeInscriptionForAttestation(
 }
 
 export function buildAttestationData(inscription: InscriptionForAttestation): AttestationData {
-  const sessionDate = new Date(inscription.sessions.date)
-  const dateSession = format(sessionDate, 'dd MMMM yyyy', { locale: fr })
-  const dateDelivrance = format(new Date(), 'dd MMMM yyyy', { locale: fr })
+  const dateSession = formatSessionDateLongParis(inscription.sessions.date)
+  const dateDelivrance = formatSessionDateLongParis(new Date())
 
   return {
     stagiaireNom: inscription.stagiaires.nom,

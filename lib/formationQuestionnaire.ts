@@ -1,14 +1,21 @@
 export type QuestionnaireQuestionType = 'rating' | 'text' | 'yesno'
 
+export interface QuestionnaireQuestionShowWhen {
+  questionId: string
+  equals: boolean | string | number
+}
+
 export interface QuestionnaireQuestion {
   id: string
   label: string
   type: QuestionnaireQuestionType
+  section?: string
   required?: boolean
   min?: number
   max?: number
   placeholder?: string
   rows?: number
+  showWhen?: QuestionnaireQuestionShowWhen
 }
 
 /** Questionnaire de satisfaction stagiaire — modifier ici pour ajuster les questions. */
@@ -76,6 +83,21 @@ export const FORMATION_QUESTIONNAIRE: QuestionnaireQuestion[] = [
     required: true,
   },
   {
+    id: 'recommandation',
+    label: 'Recommanderiez-vous cette formation à une connaissance ?',
+    type: 'yesno',
+    required: true,
+  },
+  {
+    id: 'recommandation_pourquoi_non',
+    label: 'Si non, pourquoi ?',
+    type: 'text',
+    showWhen: { questionId: 'recommandation', equals: false },
+    required: true,
+    placeholder: 'Indiquez ce qui vous a freiné…',
+    rows: 3,
+  },
+  {
     id: 'points_forts',
     label: 'Points forts',
     type: 'text',
@@ -89,9 +111,25 @@ export const FORMATION_QUESTIONNAIRE: QuestionnaireQuestion[] = [
     placeholder: 'Ce que nous pourrions faire mieux…',
     rows: 4,
   },
+  {
+    id: 'commentaires_libres',
+    section: 'Commentaires libres',
+    label: 'Vos commentaires',
+    type: 'text',
+    placeholder: 'Tout commentaire que vous souhaitez nous transmettre…',
+    rows: 5,
+  },
 ]
 
 export type QuestionnaireReponses = Record<string, string | number | boolean | null>
+
+export function isQuestionVisible(
+  question: QuestionnaireQuestion,
+  reponses: QuestionnaireReponses
+): boolean {
+  if (!question.showWhen) return true
+  return reponses[question.showWhen.questionId] === question.showWhen.equals
+}
 
 export function emptyQuestionnaireReponses(): QuestionnaireReponses {
   const reponses: QuestionnaireReponses = {}
@@ -114,6 +152,12 @@ export function validateQuestionnaireReponses(
   const reponses: QuestionnaireReponses = {}
 
   for (const question of FORMATION_QUESTIONNAIRE) {
+    const visible = isQuestionVisible(question, input as QuestionnaireReponses)
+    if (!visible) {
+      reponses[question.id] = null
+      continue
+    }
+
     const value = input[question.id]
 
     if (question.type === 'rating') {

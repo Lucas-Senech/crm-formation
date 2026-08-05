@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
         ? rows[0].sessions.modules.code
         : undefined
 
-    const buffer = buildQuestionnaireExcelBuffer(rows)
+    const buffer = await buildQuestionnaireExcelBuffer(rows)
     const filename = questionnaireExportFilename(
       {
         sessionId: filters.sessionId,
