@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Search, Edit, Trash2, Eye, Upload, ArrowRight } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Eye, Upload, ArrowRight, ExternalLink } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import StagiaireForm from '@/components/StagiaireForm'
@@ -148,6 +148,17 @@ export default function StagiairesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h1 className="text-3xl font-bold text-white">Stagiaires</h1>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto"
+            title="Ouvrir le formulaire d'inscription en ligne à envoyer aux entreprises"
+            onClick={() =>
+              window.open('https://participants-formation.vercel.app/', '_blank', 'noopener,noreferrer')
+            }
+          >
+            <ExternalLink size={18} className="mr-2 text-accent" />
+            Inscriptions salariés
+          </Button>
           <Button
             variant="outline"
             onClick={() => setIsImportModalOpen(true)}
