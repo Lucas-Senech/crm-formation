@@ -21,12 +21,7 @@ const LINE_GRAY = rgb(0.75, 0.76, 0.78)
 
 const M_X = 52
 
-/**
- * PNG haute résolution (ex. 800 px de large) pour un rendu net à l’écran / à l’impression.
- * Tu peux aussi remplacer ce fichier par un PNG exporté depuis la charte (même nom).
- * Régénération depuis le SVG : scripts/regenerate-dossier-logo.cjs
- */
-const LOGO_PNG = 'logo-ringenwald-dossier.png'
+const LOGO_PNG = 'logo-nav.png'
 /** Largeur d’affichage dans le PDF (points) — l’image est sous-échantillonnée depuis un PNG plus grand. */
 const LOGO_DISPLAY_W = 150
 

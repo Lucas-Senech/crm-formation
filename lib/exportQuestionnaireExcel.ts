@@ -55,7 +55,7 @@ async function loadLogoBuffer(): Promise<Buffer | null> {
   if (!logoBufferPromise) {
     logoBufferPromise = (async () => {
       try {
-        const pngPath = path.join(process.cwd(), 'public', 'logo-ringenwald.png')
+        const pngPath = path.join(process.cwd(), 'public', 'logo-nav.png')
         if (fs.existsSync(pngPath)) {
           return fs.readFileSync(pngPath)
         }

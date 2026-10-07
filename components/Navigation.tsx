@@ -19,13 +19,15 @@ export default function Navigation() {
   return (
     <nav className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-24">
           <div className="flex items-center">
-            <Link href="/dashboard" className="flex items-center h-16 hover:opacity-90 transition-opacity">
+            <Link href="/dashboard" className="flex items-center h-20 hover:opacity-90 transition-opacity">
               <img
-                src="/logo-ringenwald.svg"
+                src="/logo-nav.png"
                 alt="Ringenwald Incendie"
-                className="h-16 w-auto object-contain"
+                width={460}
+                height={410}
+                className="h-20 w-auto object-contain"
               />
             </Link>
           </div>

@@ -244,8 +244,10 @@ export default function EvaluationPage() {
     <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
       <div className="text-center mb-8">
         <img
-          src="/logo-ringenwald.svg"
+          src="/logo-nav.png"
           alt="Ringenwald Incendie"
+          width={460}
+          height={410}
           className="h-24 w-auto mx-auto mb-6 object-contain"
         />
         <h1 className="text-2xl font-bold text-text-primary">Questionnaire de satisfaction</h1>
