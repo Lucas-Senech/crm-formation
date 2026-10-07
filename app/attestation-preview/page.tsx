@@ -124,7 +124,7 @@ export default function AttestationPreviewPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Réglage des attestations</h1>
+          <h1 className="text-2xl font-bold text-text-primary">Réglage des attestations</h1>
           <p className="text-sm text-text-secondary mt-1">
             Ajustez les positions : l&apos;aperçu se met à jour automatiquement.
           </p>
@@ -143,7 +143,7 @@ export default function AttestationPreviewPage() {
         <div className="lg:col-span-1 space-y-4">
           {(Object.keys(FIELD_LABELS) as Array<keyof AttestationPositions>).map((field) => (
             <div key={field} className="bg-card border border-border rounded-lg p-4">
-              <h3 className="text-sm font-medium text-white mb-3">{FIELD_LABELS[field]}</h3>
+              <h3 className="text-sm font-medium text-text-primary mb-3">{FIELD_LABELS[field]}</h3>
               <div className="space-y-3">
                 <label className="block text-xs text-text-secondary">
                   Horizontal (X) : {positions[field].x}

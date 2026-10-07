@@ -1,5 +1,7 @@
 import { supabaseAdmin } from './supabase'
 import { createEvaluationToken } from './evaluationToken'
+import { clampSessionPlaces } from './sessionConstants'
+import { createAnonymousQuestionnaireDraft } from './questionnaireAnonyme'
 
 export async function ensureSessionQuestionnaireToken(sessionId: string): Promise<string> {
   const { data: session, error } = await supabaseAdmin
@@ -106,41 +108,121 @@ export async function ensureInscriptionEvaluationToken(inscriptionId: string): P
 }
 
 const ELIGIBLE_INSCRIPTION_STATUTS = ['inscrit', 'confirme'] as const
+const STALE_ANONYMOUS_DRAFT_MS = 2 * 60 * 60 * 1000
+
+function isMissingAnonymousTable(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const row = error as { code?: string; message?: string }
+  const message = row.message ?? ''
+  return (
+    row.code === '42P01' ||
+    row.code === 'PGRST205' ||
+    message.includes('questionnaire_reponses_anonymes')
+  )
+}
+
+/** Libère les questionnaires anonymes ouverts puis abandonnés (sinon ils bloquent une place). */
+async function purgeStaleAnonymousDrafts(sessionId: string): Promise<void> {
+  const cutoff = new Date(Date.now() - STALE_ANONYMOUS_DRAFT_MS).toISOString()
+  const { error } = await supabaseAdmin
+    .from('questionnaire_reponses_anonymes')
+    .delete()
+    .eq('session_id', sessionId)
+    .is('questionnaire_submitted_at', null)
+    .lt('created_at', cutoff)
+
+  if (error && !isMissingAnonymousTable(error)) throw error
+}
 
 export interface SessionQuestionnaireStats {
+  /** Capacité questionnaire (= places_max de la session) */
+  questionnaireCapacity: number
+  /** Alias conservé pour l’API publique (même valeur que questionnaireCapacity) */
   inscriptionsCount: number
   responseCount: number
   spotsRemaining: number
 }
 
-/** Compte les réponses reçues vs inscriptions éligibles (1 questionnaire max par inscrit). */
+async function getSessionQuestionnaireCapacity(sessionId: string): Promise<number> {
+  const { data, error } = await supabaseAdmin
+    .from('sessions')
+    .select('places_max')
+    .eq('id', sessionId)
+    .single()
+
+  if (error || !data) {
+    throw new Error('Session non trouvée')
+  }
+
+  return clampSessionPlaces(data.places_max)
+}
+
+/** Compte les réponses vs capacité (places_max), inscriptions ou anonymes. */
 export async function getSessionQuestionnaireStats(
   sessionId: string
 ): Promise<SessionQuestionnaireStats> {
-  const { data, error } = await supabaseAdmin
+  const capacity = await getSessionQuestionnaireCapacity(sessionId)
+  await purgeStaleAnonymousDrafts(sessionId)
+
+  const { data: inscriptions, error: inscError } = await supabaseAdmin
     .from('inscriptions')
-    .select('id, questionnaire_submitted_at')
+    .select('id, questionnaire_submitted_at, questionnaire_started_at')
     .eq('session_id', sessionId)
     .in('statut', [...ELIGIBLE_INSCRIPTION_STATUTS])
 
-  if (error) throw error
+  if (inscError) throw inscError
 
-  const rows = data ?? []
-  const inscriptionsCount = rows.length
-  const responseCount = rows.filter((row) => row.questionnaire_submitted_at).length
+  const inscriptionRows = inscriptions ?? []
+  const inscriptionSubmitted = inscriptionRows.filter((row) => row.questionnaire_submitted_at).length
+  const inscriptionUsed = inscriptionRows.filter(
+    (row) => row.questionnaire_submitted_at || row.questionnaire_started_at
+  ).length
+
+  let anonymousRows = 0
+  let anonymousSubmittedCount = 0
+
+  const { count: anonymousTotal, error: anonTotalError } = await supabaseAdmin
+    .from('questionnaire_reponses_anonymes')
+    .select('id', { count: 'exact', head: true })
+    .eq('session_id', sessionId)
+
+  if (anonTotalError && !isMissingAnonymousTable(anonTotalError)) throw anonTotalError
+
+  const { count: anonymousSubmitted, error: anonSubmittedError } = await supabaseAdmin
+    .from('questionnaire_reponses_anonymes')
+    .select('id', { count: 'exact', head: true })
+    .eq('session_id', sessionId)
+    .not('questionnaire_submitted_at', 'is', null)
+
+  if (anonSubmittedError && !isMissingAnonymousTable(anonSubmittedError)) throw anonSubmittedError
+
+  if (!anonTotalError && !anonSubmittedError) {
+    anonymousRows = anonymousTotal ?? 0
+    anonymousSubmittedCount = anonymousSubmitted ?? 0
+  }
+
+  const responseCount = inscriptionSubmitted + anonymousSubmittedCount
+  const usedSlots = inscriptionUsed + anonymousRows
+  const spotsRemaining = Math.max(0, capacity - usedSlots)
 
   return {
-    inscriptionsCount,
+    questionnaireCapacity: capacity,
+    inscriptionsCount: capacity,
     responseCount,
-    spotsRemaining: Math.max(0, inscriptionsCount - responseCount),
+    spotsRemaining,
   }
 }
 
 /**
- * Réserve un créneau questionnaire pour le prochain inscrit sans réponse.
- * Anonyme côté export — 1 réponse maximum par inscription.
+ * Réserve un créneau questionnaire (inscription éligible si possible, sinon réponse anonyme).
+ * Capacité totale = places_max de la session.
  */
 export async function allocateQuestionnaireTokenForSession(sessionId: string): Promise<string> {
+  const stats = await getSessionQuestionnaireStats(sessionId)
+  if (stats.spotsRemaining <= 0) {
+    throw new Error('SESSION_FULL')
+  }
+
   const { data, error } = await supabaseAdmin
     .from('inscriptions')
     .select('id, questionnaire_submitted_at, questionnaire_started_at, token_evaluation')
@@ -150,16 +232,9 @@ export async function allocateQuestionnaireTokenForSession(sessionId: string): P
 
   if (error) throw error
 
-  if (!data?.length) {
-    throw new Error('NO_INSCRIPTIONS')
-  }
+  const rows = data ?? []
 
-  const allSubmitted = data.every((row) => row.questionnaire_submitted_at)
-  if (allSubmitted) {
-    throw new Error('SESSION_FULL')
-  }
-
-  const fresh = data.find(
+  const fresh = rows.find(
     (row) => !row.questionnaire_submitted_at && !row.questionnaire_started_at
   )
 
@@ -176,10 +251,10 @@ export async function allocateQuestionnaireTokenForSession(sessionId: string): P
     return ensureInscriptionEvaluationToken(fresh.id)
   }
 
-  const resume = data.find((row) => !row.questionnaire_submitted_at)
-  if (!resume) {
-    throw new Error('SESSION_FULL')
+  const resume = rows.find((row) => !row.questionnaire_submitted_at)
+  if (resume) {
+    return ensureInscriptionEvaluationToken(resume.id)
   }
 
-  return ensureInscriptionEvaluationToken(resume.id)
+  return createAnonymousQuestionnaireDraft(sessionId)
 }

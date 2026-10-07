@@ -91,8 +91,8 @@ export default function QuestionnaireQrModal({
     <Modal isOpen={isOpen} onClose={onClose} title="QR code questionnaire">
       <div className="space-y-4">
         <p className="text-sm text-text-secondary">
-          Affichez ce QR code en fin de formation. Chaque inscrit répond une seule fois, de façon
-          anonyme (1 questionnaire par personne inscrite).
+          Affichez ce QR code en fin de formation. Chaque participant répond une seule fois, de façon
+          anonyme (nombre de réponses limité aux places max. de la session).
         </p>
 
         {loading && (

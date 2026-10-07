@@ -74,10 +74,11 @@ export async function GET(
       questionnaireInscriptionsCount = stats.inscriptionsCount
     } catch (countError) {
       console.warn('Compteur questionnaires indisponible:', countError)
+      const { clampSessionPlaces } = await import('@/lib/sessionConstants')
+      questionnaireInscriptionsCount = clampSessionPlaces(data.places_max)
       const eligible = (data.inscriptions ?? []).filter((i: { statut?: string }) =>
         ['inscrit', 'confirme'].includes(i.statut ?? '')
       )
-      questionnaireInscriptionsCount = eligible.length
       questionnaireResponseCount = eligible.filter(
         (i: { questionnaire_submitted_at?: string | null }) => i.questionnaire_submitted_at
       ).length

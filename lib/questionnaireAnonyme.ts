@@ -19,6 +19,10 @@ export const ANONYMOUS_QUESTIONNAIRE_SELECT = `
     modules (
       code,
       titre
+    ),
+    formateurs (
+      nom,
+      prenom
     )
   )
 `
@@ -38,6 +42,7 @@ export type AnonymousQuestionnaireRow = {
     adresse?: string
     module_id?: string
     modules?: { code?: string; titre?: string } | null
+    formateurs?: { nom?: string; prenom?: string } | { nom?: string; prenom?: string }[] | null
   } | null
 }
 

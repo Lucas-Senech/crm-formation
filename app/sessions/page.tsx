@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Search, Edit, Trash2, Eye, Calendar, MapPin, User, ArrowRight } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Eye, Calendar, MapPin, User, ArrowRight, ChevronDown } from 'lucide-react'
 import Button from '@/components/Button'
 import Modal from '@/components/Modal'
 import SessionForm from '@/components/SessionForm'
@@ -68,6 +68,7 @@ export default function SessionsPage() {
 
       const statutOrder: Record<string, number> = {
         planifiee: 0,
+        en_cours: 0,
         terminee: 1,
         annulee: 2,
       }
@@ -76,8 +77,15 @@ export default function SessionsPage() {
         const wa = statutOrder[a.statut] ?? 99
         const wb = statutOrder[b.statut] ?? 99
         if (wa !== wb) return wa - wb
-        // à l'intérieur d’un même statut, trier par date (les plus proches en haut)
-        return new Date(a.date).getTime() - new Date(b.date).getTime()
+
+        const dateA = new Date(a.date).getTime()
+        const dateB = new Date(b.date).getTime()
+        // Terminées : plus récentes en haut
+        if (a.statut === 'terminee' && b.statut === 'terminee') {
+          return dateB - dateA
+        }
+        // Planifiées (et autres) : prochaines dates en haut
+        return dateA - dateB
       })
 
       setSessions(sorted)
@@ -141,9 +149,9 @@ export default function SessionsPage() {
       case 'planifiee':
         return 'bg-accent/15 text-accent border border-accent/30'
       case 'en_cours':
-        return 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+        return 'bg-sky-50 text-sky-700 border border-sky-200'
       case 'terminee':
-        return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
       case 'annulee':
         return 'bg-ringenwald-red/15 text-ringenwald-red border border-ringenwald-red/30'
       default:
@@ -154,7 +162,7 @@ export default function SessionsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-white">Sessions</h1>
+        <h1 className="text-3xl font-bold text-text-primary">Sessions</h1>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => {
             setEditingSession(null)
@@ -167,27 +175,52 @@ export default function SessionsPage() {
       </div>
 
       {/* Filtres */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary" size={20} />
-          <input
-            type="text"
-            placeholder="Rechercher (module, client, adresse, formateur)..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-          />
+      <div className="mb-6 rounded-xl border border-border bg-card p-4 shadow-card">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="flex-1 min-w-0">
+            <label htmlFor="sessions-search" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-text-secondary">
+              Recherche
+            </label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+                size={18}
+                aria-hidden
+              />
+              <input
+                id="sessions-search"
+                type="search"
+                placeholder="Module, client, adresse, formateur…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-text-primary shadow-inner placeholder:text-text-secondary/80 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+              />
+            </div>
+          </div>
+          <div className="w-full sm:w-56 shrink-0">
+            <label htmlFor="sessions-statut" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-text-secondary">
+              Statut
+            </label>
+            <div className="relative">
+              <select
+                id="sessions-statut"
+                value={statutFilter}
+                onChange={(e) => setStatutFilter(e.target.value)}
+                className="w-full appearance-none rounded-lg border border-border bg-background py-2.5 pl-4 pr-10 text-sm text-text-primary shadow-inner focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+              >
+                <option value="">Tous les statuts</option>
+                <option value="planifiee">Planifiée</option>
+                <option value="terminee">Terminée</option>
+                <option value="annulee">Annulée</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary"
+                size={18}
+                aria-hidden
+              />
+            </div>
+          </div>
         </div>
-        <select
-          value={statutFilter}
-          onChange={(e) => setStatutFilter(e.target.value)}
-          className="px-4 py-2 bg-background border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-        >
-          <option value="">Tous les statuts</option>
-          <option value="planifiee">Planifiée</option>
-          <option value="terminee">Terminée</option>
-          <option value="annulee">Annulée</option>
-        </select>
       </div>
 
       {/* Liste */}
@@ -200,13 +233,13 @@ export default function SessionsPage() {
           {sessions.map((session) => (
             <article
               key={session.id}
-              className="group bg-card border border-border/80 rounded-xl overflow-hidden hover:border-accent/35 hover:shadow-lg hover:shadow-black/20 transition-all"
+              className="group bg-card border border-border/80 rounded-xl overflow-hidden hover:border-accent/35 hover:shadow-lg hover:shadow-card-hover transition-all"
             >
               <Link href={`/sessions/${session.id}`} className="block p-5">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div className="min-w-0 flex-1 border-l-2 border-accent/50 pl-4 group-hover:border-accent transition-colors">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
-                      <h3 className="text-lg font-semibold text-white group-hover:text-accent transition-colors">
+                      <h3 className="text-lg font-semibold text-text-primary group-hover:text-accent transition-colors">
                         {session.modules?.code} — {session.modules?.titre}
                       </h3>
                       <span className={`px-2.5 py-0.5 text-xs font-medium rounded-md ${getStatutColor(session.statut)}`}>

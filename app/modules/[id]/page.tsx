@@ -149,7 +149,7 @@ export default function ModuleDetailPage() {
         <div className="flex items-start justify-between mb-6">
           <div className="flex-1">
             <div className="flex items-center space-x-3 mb-2">
-              <h1 className="text-3xl font-bold text-white">
+              <h1 className="text-3xl font-bold text-text-primary">
                 {module.code} - {module.titre}
               </h1>
               <span className={`px-3 py-1 text-sm rounded ${

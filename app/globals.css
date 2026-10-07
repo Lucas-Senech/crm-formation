@@ -5,28 +5,27 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
-  /* Couleurs Ringenwald */
-  --background: #000000;
-  --card: #0a0a0a;
-  --border: #1a1a1a;
-  --text-primary: #ffffff;
-  --text-secondary: #b0b0b0;
-  /* Bleu turquoise Ringenwald */
-  --accent: #00B1E6;
-  --accent-hover: #0099CC;
-  --accent-light: #33C1EA;
-  --accent-dark: #0088B3;
-  /* Rouge vif Ringenwald */
-  --ringenwald-red: #E80000;
-  --ringenwald-red-hover: #CC0000;
-  --ringenwald-red-light: #FF3333;
-  --ringenwald-red-dark: #B30000;
+  --background: #f0f2f6;
+  --card: #ffffff;
+  --border: #d4d9e1;
+  --text-primary: #1a1f2e;
+  --text-secondary: #5c6578;
+  --accent: #00b1e6;
+  --accent-hover: #0099cc;
+  --accent-light: #33c1ea;
+  --accent-dark: #0088b3;
+  --ringenwald-red: #e80000;
+  --ringenwald-red-hover: #cc0000;
+  --ringenwald-red-light: #ff3333;
+  --ringenwald-red-dark: #b30000;
 }
 
 * {
   box-sizing: border-box;
   padding: 0;
   margin: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #c5cad3 transparent;
 }
 
 html,
@@ -36,6 +35,10 @@ body {
   background-color: var(--background);
   color: var(--text-primary);
   font-family: 'Inter', system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
@@ -48,32 +51,26 @@ a {
   text-decoration: none;
 }
 
-/* Styles pour les liens avec couleur Ringenwald */
 a:hover {
   transition: color 0.2s ease;
 }
 
-/* Scrollbar personnalisée avec couleurs Ringenwald */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--background);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--accent) 0%, var(--ringenwald-red) 100%);
+  background: #c5cad3;
   border-radius: 4px;
+  border: 2px solid var(--background);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--ringenwald-red-hover) 100%);
+  background: #a8afbb;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}

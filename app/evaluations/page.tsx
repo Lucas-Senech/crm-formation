@@ -191,7 +191,7 @@ function EvaluationsPageContent() {
             Retour
           </Button>
         </Link>
-        <h1 className="text-3xl font-bold text-white text-center">Retours formation</h1>
+        <h1 className="text-3xl font-bold text-text-primary text-center">Retours formation</h1>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {process.env.NODE_ENV === 'development' && (
             <a href="/api/evaluations/export/preview" download>

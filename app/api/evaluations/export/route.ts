@@ -6,6 +6,8 @@ import {
 import { parseEvaluationFilters } from '@/lib/evaluationFilters'
 import { fetchFilteredEvaluationRows } from '@/lib/evaluationFiltersServer'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const filters = parseEvaluationFilters(request.nextUrl.searchParams)

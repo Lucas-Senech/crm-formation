@@ -29,12 +29,12 @@ export default function Modal({ isOpen, onClose, title, children, footer }: Moda
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div 
-        className="absolute inset-0 bg-black/70" 
+        className="absolute inset-0 bg-slate-900/40" 
         onClick={onClose}
       />
-      <div className="relative bg-card border border-accent/30 rounded-lg shadow-xl shadow-accent/10 max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between p-6 border-b border-ringenwald-red/20">
-          <h2 className="text-xl font-semibold text-white">{title}</h2>
+      <div className="relative bg-card border border-border rounded-lg shadow-card-hover max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between p-6 border-b border-border bg-background/80">
+          <h2 className="text-xl font-semibold text-text-primary">{title}</h2>
           <button
             onClick={onClose}
             className="text-text-secondary hover:text-ringenwald-red transition-colors"

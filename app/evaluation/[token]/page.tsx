@@ -248,7 +248,7 @@ export default function EvaluationPage() {
           alt="Ringenwald Incendie"
           className="h-24 w-auto mx-auto mb-6 object-contain"
         />
-        <h1 className="text-2xl font-bold text-white">Questionnaire de satisfaction</h1>
+        <h1 className="text-2xl font-bold text-text-primary">Questionnaire de satisfaction</h1>
       </div>
 
       <div className="bg-card border border-accent/20 rounded-lg p-6 shadow-lg shadow-accent/5">

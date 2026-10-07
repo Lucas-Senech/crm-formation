@@ -28,9 +28,9 @@ function getStatutColor(statut: string) {
     case 'planifiee':
       return 'bg-accent/15 text-accent border border-accent/30'
     case 'en_cours':
-      return 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+      return 'bg-sky-50 text-sky-700 border border-sky-200'
     case 'terminee':
-      return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+      return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
     case 'annulee':
       return 'bg-ringenwald-red/15 text-ringenwald-red border border-ringenwald-red/30'
     default:
@@ -719,10 +719,7 @@ export default function SessionDetailPage() {
   const inscriptionOuverte = !sessionTerminee && !sessionComplet
   const retoursQuestionnaireCount =
     (session as { questionnaireResponseCount?: number }).questionnaireResponseCount ?? 0
-  const retoursQuestionnaireTotal =
-    (session as { questionnaireInscriptionsCount?: number }).questionnaireInscriptionsCount ??
-    session.inscriptions?.filter((i) => ['inscrit', 'confirme'].includes(i.statut ?? '')).length ??
-    0
+  const retoursQuestionnaireTotal = placesMax
 
   const attestationCount = (session.inscriptions || []).filter((i) => i.attestation_delivree).length
 
@@ -763,7 +760,7 @@ export default function SessionDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
           <div className="min-w-0 border-l-2 border-accent pl-4">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">
                 {session.modules?.code} — {session.modules?.titre}
               </h1>
               <span className={`px-2.5 py-0.5 text-xs font-medium rounded-md ${getStatutColor(session.statut)}`}>
@@ -1131,27 +1128,26 @@ export default function SessionDetailPage() {
       </div>
 
       {/* Questionnaire de satisfaction (QR code) */}
-      {session.inscriptions && session.inscriptions.length > 0 && (
-        <div className={`${panel} mb-6`}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold text-accent">Questionnaire de satisfaction</h2>
-              <p className="text-xs text-text-secondary mt-1">
-                QR code anonyme · {retoursQuestionnaireCount}/{retoursQuestionnaireTotal} retour
-                {retoursQuestionnaireTotal !== 1 ? 's' : ''} (1 par inscrit) — export Excel depuis Retours
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              className="text-xs shrink-0"
-              onClick={() => setIsQrModalOpen(true)}
-            >
-              <QrCode size={16} className="mr-1.5 text-ringenwald-red" />
-              QR code fin de formation
-            </Button>
+      <div className={`${panel} mb-6`}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-accent">Questionnaire de satisfaction</h2>
+            <p className="text-xs text-text-secondary mt-1">
+              QR code anonyme · {retoursQuestionnaireCount}/{retoursQuestionnaireTotal} retour
+              {retoursQuestionnaireTotal !== 1 ? 's' : ''} (max. {retoursQuestionnaireTotal} place
+              {retoursQuestionnaireTotal !== 1 ? 's' : ''}) — export Excel depuis Retours
+            </p>
           </div>
+          <Button
+            variant="outline"
+            className="text-xs shrink-0"
+            onClick={() => setIsQrModalOpen(true)}
+          >
+            <QrCode size={16} className="mr-1.5 text-ringenwald-red" />
+            QR code fin de formation
+          </Button>
         </div>
-      )}
+      </div>
 
       {/* Inscriptions et présences */}
       <div className={panel}>
@@ -1180,7 +1176,7 @@ export default function SessionDetailPage() {
             {/* Synthèse rapide */}
             <div className="grid grid-cols-3 gap-3 mb-5">
               <div className={`${inner} px-4 py-3 text-center`}>
-                <p className="text-lg font-bold text-white">{session.inscriptions.length}</p>
+                <p className="text-lg font-bold text-text-primary">{session.inscriptions.length}</p>
                 <p className="text-xs text-text-secondary">Inscrits</p>
               </div>
               <div className={`${inner} px-4 py-3 text-center`}>
@@ -1240,7 +1236,7 @@ export default function SessionDetailPage() {
                         </td>
                         <td className="px-4 py-3">
                           {inscription.attestation_delivree ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <FileCheck size={13} />
                               Délivrée
                             </span>
@@ -1309,7 +1305,7 @@ export default function SessionDetailPage() {
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {inscription.attestation_delivree && (
-                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <FileCheck size={11} />
                             Attest.
                           </span>
@@ -1356,7 +1352,7 @@ export default function SessionDetailPage() {
                               }}
                               className="hidden"
                             />
-                            <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium text-white border border-white/30 hover:bg-white/10 cursor-pointer">
+                            <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium text-text-primary border border-border hover:bg-background cursor-pointer">
                               <Upload size={12} className="mr-1 text-ringenwald-red" />
                               Upload
                             </span>

@@ -146,7 +146,7 @@ export default function StagiairesPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-white">Stagiaires</h1>
+        <h1 className="text-3xl font-bold text-text-primary">Stagiaires</h1>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <Button
             variant="outline"
@@ -214,12 +214,12 @@ export default function StagiairesPage() {
           {stagiaires.map((stagiaire) => (
               <article
                 key={stagiaire.id}
-                className="group bg-card border border-border/80 rounded-xl overflow-hidden hover:border-accent/35 hover:shadow-lg hover:shadow-black/20 transition-all"
+                className="group bg-card border border-border/80 rounded-xl overflow-hidden hover:border-accent/35 hover:shadow-lg hover:shadow-card-hover transition-all"
               >
                 <Link href={`/stagiaires/${stagiaire.id}`} className="block p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-lg font-semibold text-white group-hover:text-accent transition-colors truncate">
+                      <h3 className="text-lg font-semibold text-text-primary group-hover:text-accent transition-colors truncate">
                         {stagiaire.prenom} {stagiaire.nom}
                       </h3>
                       {stagiaire.entreprise && (

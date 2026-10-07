@@ -166,7 +166,7 @@ export default function DossierAttestationsPage() {
         <div className="flex items-start gap-3 mb-2">
           <FileText className="text-accent shrink-0 mt-0.5" size={28} />
           <div>
-            <h1 className="text-2xl font-bold text-white">Dossier attestations</h1>
+            <h1 className="text-2xl font-bold text-text-primary">Dossier attestations</h1>
             <p className="text-sm text-text-secondary mt-1">
               Récapitulatif et export unique : page de garde + toutes les attestations générées.
             </p>

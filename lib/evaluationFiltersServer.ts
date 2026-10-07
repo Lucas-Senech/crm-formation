@@ -1,6 +1,10 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import type { QuestionnaireExportRow } from '@/lib/exportQuestionnaireExcel'
 import type { EvaluationFilters } from '@/lib/evaluationFilters'
+import {
+  ANONYMOUS_QUESTIONNAIRE_SELECT,
+  type AnonymousQuestionnaireRow,
+} from '@/lib/questionnaireAnonyme'
 
 export const EVALUATION_SELECT = `
   id,
@@ -69,6 +73,28 @@ async function resolveSessionIds(filters: EvaluationFilters): Promise<string[] |
   return (data ?? []).map((row) => row.id as string)
 }
 
+function mapAnonymousRow(row: AnonymousQuestionnaireRow): QuestionnaireExportRow {
+  const session = Array.isArray(row.sessions) ? row.sessions[0] : row.sessions
+  return {
+    id: row.id,
+    evaluation: row.evaluation,
+    commentaire: null,
+    questionnaire_reponses: row.questionnaire_reponses,
+    questionnaire_submitted_at: row.questionnaire_submitted_at,
+    updated_at: row.questionnaire_submitted_at ?? row.created_at,
+    sessions: session
+      ? {
+          id: session.id,
+          date: session.date,
+          client: session.client,
+          adresse: session.adresse,
+          modules: session.modules,
+          formateurs: session.formateurs,
+        }
+      : null,
+  }
+}
+
 function mapInscriptionRow(row: Record<string, unknown>): QuestionnaireExportRow {
   const sessions = row.sessions as QuestionnaireExportRow['sessions']
   return {
@@ -112,7 +138,48 @@ export async function fetchFilteredEvaluationRows(
   const { data, error } = await query
   if (error) throw error
 
-  return (data ?? []).map((row) => mapInscriptionRow(row as Record<string, unknown>))
+  const inscriptionRows = (data ?? []).map((row) =>
+    mapInscriptionRow(row as Record<string, unknown>)
+  )
+
+  let anonQuery = supabaseAdmin
+    .from('questionnaire_reponses_anonymes')
+    .select(ANONYMOUS_QUESTIONNAIRE_SELECT)
+    .not('questionnaire_submitted_at', 'is', null)
+    .order('questionnaire_submitted_at', { ascending: false, nullsFirst: false })
+
+  if (sessionIds !== null) {
+    anonQuery = anonQuery.in('session_id', sessionIds)
+  }
+
+  if (filters.submittedFrom) {
+    anonQuery = anonQuery.gte('questionnaire_submitted_at', dayStartIso(filters.submittedFrom))
+  }
+  if (filters.submittedTo) {
+    anonQuery = anonQuery.lte('questionnaire_submitted_at', dayEndIso(filters.submittedTo))
+  }
+
+  const { data: anonData, error: anonError } = await anonQuery
+  const anonymousTableMissing =
+    !!anonError &&
+    (anonError.code === '42P01' ||
+      anonError.code === 'PGRST205' ||
+      (anonError.message ?? '').includes('questionnaire_reponses_anonymes'))
+
+  if (anonError && !anonymousTableMissing) throw anonError
+
+  const anonymousRows = anonymousTableMissing
+    ? []
+    : (anonData ?? []).map((row) => mapAnonymousRow(row as AnonymousQuestionnaireRow))
+
+  const merged = [...inscriptionRows, ...anonymousRows]
+  merged.sort((a, b) => {
+    const dateA = a.questionnaire_submitted_at ?? a.updated_at ?? ''
+    const dateB = b.questionnaire_submitted_at ?? b.updated_at ?? ''
+    return dateB.localeCompare(dateA)
+  })
+
+  return merged
 }
 
 export async function countQuestionnaireResponsesForSession(sessionId: string): Promise<number> {

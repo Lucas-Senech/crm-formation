@@ -31,17 +31,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       formToken = await allocateQuestionnaireTokenForSession(session.id)
     } catch (err) {
       if (err instanceof Error) {
-        if (err.message === 'NO_INSCRIPTIONS') {
-          return NextResponse.json(
-            { error: 'Aucun stagiaire inscrit pour cette session.' },
-            { status: 400 }
-          )
-        }
         if (err.message === 'SESSION_FULL') {
           return NextResponse.json(
             {
               error:
-                'Tous les questionnaires ont déjà été remplis pour cette session (1 par inscrit).',
+                'Tous les créneaux questionnaire sont utilisés pour cette session (limite = places max).',
             },
             { status: 409 }
           )

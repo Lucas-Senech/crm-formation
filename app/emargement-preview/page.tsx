@@ -122,7 +122,7 @@ export default function EmargementPreviewPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-white">Réglage feuille d&apos;émargement</h1>
+          <h1 className="text-2xl font-bold text-text-primary">Réglage feuille d&apos;émargement</h1>
           <p className="text-sm text-text-secondary mt-1">
             Ajustez les positions : l&apos;aperçu se met à jour automatiquement.
           </p>
@@ -141,7 +141,7 @@ export default function EmargementPreviewPage() {
         <div className="lg:col-span-1 space-y-4 max-h-[80vh] overflow-y-auto pr-2">
           {(Object.keys(FIELD_LABELS) as Array<Exclude<keyof EmargementPositions, 'table'>>).map((field) => (
             <div key={field} className="bg-card border border-border rounded-lg p-4">
-              <h3 className="text-sm font-medium text-white mb-3">{FIELD_LABELS[field]}</h3>
+              <h3 className="text-sm font-medium text-text-primary mb-3">{FIELD_LABELS[field]}</h3>
               <div className="space-y-3">
                 <label className="block text-xs text-text-secondary">
                   Horizontal (X) : {positions[field].x}
@@ -160,7 +160,7 @@ export default function EmargementPreviewPage() {
                       max={550}
                       value={positions[field].x}
                       onChange={(e) => updateField(field, 'x', Number(e.target.value))}
-                      className="w-16 px-2 py-1 text-xs bg-background border border-border rounded text-white"
+                      className="w-16 px-2 py-1 text-xs bg-background border border-border rounded text-text-primary"
                     />
                   </div>
                 </label>
@@ -181,7 +181,7 @@ export default function EmargementPreviewPage() {
                       max={820}
                       value={positions[field].y}
                       onChange={(e) => updateField(field, 'y', Number(e.target.value))}
-                      className="w-16 px-2 py-1 text-xs bg-background border border-border rounded text-white"
+                      className="w-16 px-2 py-1 text-xs bg-background border border-border rounded text-text-primary"
                     />
                   </div>
                 </label>
@@ -201,7 +201,7 @@ export default function EmargementPreviewPage() {
           ))}
 
           <div className="bg-card border border-border rounded-lg p-4">
-            <h3 className="text-sm font-medium text-white mb-3">Tableau des stagiaires</h3>
+            <h3 className="text-sm font-medium text-text-primary mb-3">Tableau des stagiaires</h3>
             <div className="space-y-3">
               <label className="block text-xs text-text-secondary">
                 Début du tableau (Y) : {positions.table.startY}

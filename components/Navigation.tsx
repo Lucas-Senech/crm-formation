@@ -17,7 +17,7 @@ export default function Navigation() {
   ]
 
   return (
-    <nav className="bg-card border-b border-border sticky top-0 z-40">
+    <nav className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           <div className="flex items-center">
@@ -45,7 +45,7 @@ export default function Navigation() {
                       ? (link.href === '/stagiaires' || link.href === '/sessions' 
                           ? 'bg-ringenwald-red text-white shadow-lg shadow-ringenwald-red/30'
                           : 'bg-accent text-white shadow-lg shadow-accent/30')
-                      : 'text-text-secondary hover:text-accent hover:bg-accent/5'
+                      : 'text-text-secondary hover:text-accent hover:bg-accent/10'
                   )}
                 >
                   <Icon size={20} />

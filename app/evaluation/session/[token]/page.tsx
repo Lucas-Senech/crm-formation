@@ -65,7 +65,8 @@ export default function SessionQuestionnairePage() {
     }
   }
 
-  const sessionFull = spotsRemaining <= 0 && inscriptionsCount > 0
+  const sessionFull = spotsRemaining <= 0
+  const questionnaireCapacity = inscriptionsCount
 
   if (loading) {
     return (
@@ -97,7 +98,7 @@ export default function SessionQuestionnairePage() {
           alt="Ringenwald Incendie"
           className="h-20 w-auto mx-auto mb-6 object-contain"
         />
-        <h1 className="text-xl font-bold text-white">Questionnaire de satisfaction</h1>
+        <h1 className="text-xl font-bold text-text-primary">Questionnaire de satisfaction</h1>
         <p className="text-accent text-sm font-medium mt-2">
           {session.module?.code} — {session.module?.titre}
         </p>
@@ -113,17 +114,14 @@ export default function SessionQuestionnairePage() {
           réponses.
         </p>
         <p className="text-text-secondary text-xs mb-4">
-          <strong>1 questionnaire par personne inscrite</strong> à cette session (
-          {responseCount}/{inscriptionsCount} déjà reçu{responseCount !== 1 ? 's' : ''}).
+          <strong>1 questionnaire par participant</strong> (jusqu&apos;à {questionnaireCapacity} place
+          {questionnaireCapacity !== 1 ? 's' : ''} · {responseCount}/{questionnaireCapacity} déjà reçu
+          {responseCount !== 1 ? 's' : ''}).
         </p>
 
         {sessionFull ? (
           <p className="text-accent text-sm text-center py-3 bg-accent/10 border border-accent/30 rounded-lg mb-4">
-            Tous les questionnaires ont été remplis pour cette session. Merci !
-          </p>
-        ) : inscriptionsCount === 0 ? (
-          <p className="text-text-secondary text-sm text-center py-3 mb-4">
-            Aucun stagiaire inscrit sur cette session pour le moment.
+            Tous les créneaux questionnaire sont utilisés pour cette session. Merci !
           </p>
         ) : null}
 
@@ -136,7 +134,7 @@ export default function SessionQuestionnairePage() {
         <Button
           type="button"
           className="w-full"
-          disabled={starting || sessionFull || inscriptionsCount === 0}
+          disabled={starting || sessionFull}
           onClick={handleStart}
         >
           {starting ? 'Ouverture…' : 'Répondre au questionnaire'}

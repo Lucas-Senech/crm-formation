@@ -100,7 +100,7 @@ export default function DashboardPage() {
         <p className="text-accent/90 text-xs font-semibold uppercase tracking-widest mb-2">
           CRM Formation
         </p>
-        <h1 className="text-3xl sm:text-4xl font-bold text-white">Tableau de bord</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold text-text-primary">Tableau de bord</h1>
         <p className="text-text-secondary mt-2 capitalize">
           {format(new Date(), 'EEEE d MMMM yyyy', { locale: fr })}
         </p>
@@ -124,20 +124,20 @@ export default function DashboardPage() {
         />
       </section>
 
-      <section className="bg-card border border-border/80 rounded-xl shadow-lg shadow-black/25 overflow-hidden">
+      <section className="bg-card border border-border/80 rounded-xl shadow-lg shadow-card overflow-hidden">
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-border bg-background/40">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-accent/15 border border-accent/25">
               <Calendar className="text-accent" size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">Prochaines formations</h2>
+              <h2 className="text-lg font-semibold text-text-primary">Prochaines formations</h2>
               <p className="text-xs text-text-secondary">Les 3 prochaines sessions</p>
             </div>
           </div>
           <Link
             href="/sessions"
-            className="text-sm text-accent hover:text-white transition-colors flex items-center gap-1 shrink-0"
+            className="text-sm text-accent hover:text-accent-dark transition-colors flex items-center gap-1 shrink-0"
           >
             Toutes les sessions
             <ArrowRight size={16} />

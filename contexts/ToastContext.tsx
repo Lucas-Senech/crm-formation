@@ -43,9 +43,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             role="alert"
             className={`
               px-4 py-3 rounded-lg shadow-lg border
-              ${t.type === 'success' ? 'bg-green-900/90 border-green-600 text-white' : ''}
-              ${t.type === 'error' ? 'bg-red-900/90 border-red-600 text-white' : ''}
-              ${t.type === 'info' ? 'bg-card border-accent text-text-primary' : ''}
+              ${t.type === 'success' ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : ''}
+              ${t.type === 'error' ? 'bg-red-50 border-red-300 text-red-900' : ''}
+              ${t.type === 'info' ? 'bg-card border-border text-text-primary shadow-card' : ''}
             `}
           >
             {t.message}

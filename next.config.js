@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ['exceljs'],
   experimental: {
+    serverComponentsExternalPackages: ['exceljs'],
     serverActions: {
       bodySizeLimit: '10mb',
     },

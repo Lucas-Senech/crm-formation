@@ -53,10 +53,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-card border border-border rounded-xl shadow-xl shadow-black/40 p-8">
+      <div className="max-w-md w-full bg-card border border-border rounded-xl shadow-xl shadow-card-hover p-8">
         <div className="flex flex-col items-center mb-6">
           <LogIn className="text-ringenwald-red mb-3" size={32} />
-          <h1 className="text-2xl font-semibold text-white">Connexion</h1>
+          <h1 className="text-2xl font-semibold text-text-primary">Connexion</h1>
           <p className="mt-2 text-sm text-text-secondary text-center">
             Accès réservé au personnel Ringenwald. Saisissez votre email et votre mot de passe.
           </p>
