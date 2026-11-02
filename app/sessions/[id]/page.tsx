@@ -445,7 +445,7 @@ export default function SessionDetailPage() {
 
   const handleGenerateEmargement = async () => {
     const currentSessionId = getRouteParamId(params.id)
-    window.open(`/api/sessions/${currentSessionId}/emargement`, '_blank')
+    window.open(`/api/sessions/${currentSessionId}/emargement?version=${Date.now()}`, '_blank')
   }
 
   const handleDownloadAllAttestations = async () => {
@@ -1154,8 +1154,8 @@ export default function SessionDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <h2 className="text-xl font-semibold text-ringenwald-red">
             Inscriptions
-            {session.inscriptions && session.inscriptions.length > 0 && (
-              <span className="text-accent ml-2">({session.inscriptions.length})</span>
+            {inscriptionsActives > 0 && (
+              <span className="text-accent ml-2">({inscriptionsActives})</span>
             )}
           </h2>
           {presentCount > 0 && (
@@ -1176,7 +1176,7 @@ export default function SessionDetailPage() {
             {/* Synthèse rapide */}
             <div className="grid grid-cols-3 gap-3 mb-5">
               <div className={`${inner} px-4 py-3 text-center`}>
-                <p className="text-lg font-bold text-text-primary">{session.inscriptions.length}</p>
+                <p className="text-lg font-bold text-text-primary">{inscriptionsActives}</p>
                 <p className="text-xs text-text-secondary">Inscrits</p>
               </div>
               <div className={`${inner} px-4 py-3 text-center`}>

@@ -65,8 +65,8 @@ export async function fillEmargementTemplate(
   data: EmargementData,
   positions: EmargementPositions = DEFAULT_EMARGEMENT_POSITIONS
 ): Promise<Uint8Array> {
-  const pdfDoc = await PDFDocument.load(templateBytes)
-  const page = pdfDoc.getPages()[0]
+  const templateDoc = await PDFDocument.load(templateBytes)
+  const pdfDoc = await PDFDocument.create()
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
 
@@ -75,39 +75,55 @@ export async function fillEmargementTemplate(
     : data.moduleTitre
 
   const formateurName = [data.formateurPrenom, data.formateurNom].filter(Boolean).join(' ').trim()
-
-  drawField(page, formationLabel, positions.formation, font, fontBold)
-  drawField(page, data.duree, positions.duree, font, fontBold)
-  drawField(page, data.client, positions.client, font, fontBold)
-  drawField(page, data.adresse, positions.adresse, font, fontBold)
-  drawField(page, data.date, positions.date, font, fontBold)
-  if (data.horaire) {
-    drawField(page, data.horaire, positions.horaire, font, fontBold)
-  }
-
   const tableFontSize = positions.table.fontSize ?? 11
-  const maxRows = Math.floor((positions.formateur.y - positions.table.startY - 20) / positions.table.rowHeight)
+  const maxRows = Math.max(
+    1,
+    Math.floor((positions.formateur.y - positions.table.startY) / positions.table.rowHeight)
+  )
+  const pageCount = Math.max(1, Math.ceil(data.stagiaires.length / maxRows))
+  const templatePageIndexes = Array.from({ length: pageCount }, () => 0)
+  const pages = await pdfDoc.copyPages(templateDoc, templatePageIndexes)
 
-  data.stagiaires.slice(0, maxRows).forEach((stagiaire, index) => {
-    const y = positions.table.startY + index * positions.table.rowHeight
-    page.drawText(stagiaire.nom, {
-      x: positions.table.nom.x,
-      y: toPdfY(y, tableFontSize),
-      size: tableFontSize,
-      font,
-      color: rgb(0, 0, 0),
-    })
-    page.drawText(stagiaire.prenom, {
-      x: positions.table.prenom.x,
-      y: toPdfY(y, tableFontSize),
-      size: tableFontSize,
-      font,
-      color: rgb(0, 0, 0),
-    })
+  pages.forEach((page, pageIndex) => {
+    pdfDoc.addPage(page)
+
+    drawField(page, formationLabel, positions.formation, font, fontBold)
+    drawField(page, data.duree, positions.duree, font, fontBold)
+    drawField(page, data.client, positions.client, font, fontBold)
+    drawField(page, data.adresse, positions.adresse, font, fontBold)
+    drawField(page, data.date, positions.date, font, fontBold)
+    if (data.horaire) {
+      drawField(page, data.horaire, positions.horaire, font, fontBold)
+    }
+
+    const firstStagiaireIndex = pageIndex * maxRows
+    data.stagiaires
+      .slice(firstStagiaireIndex, firstStagiaireIndex + maxRows)
+      .forEach((stagiaire, index) => {
+        const y = positions.table.startY + index * positions.table.rowHeight
+        page.drawText(stagiaire.nom, {
+          x: positions.table.nom.x,
+          y: toPdfY(y, tableFontSize),
+          size: tableFontSize,
+          font,
+          color: rgb(0, 0, 0),
+        })
+        page.drawText(stagiaire.prenom, {
+          x: positions.table.prenom.x,
+          y: toPdfY(y, tableFontSize),
+          size: tableFontSize,
+          font,
+          color: rgb(0, 0, 0),
+        })
+      })
+
+    if (formateurName) {
+      drawField(page, formateurName, positions.formateur, font, fontBold)
+    }
   })
 
-  if (formateurName) {
-    drawField(page, formateurName, positions.formateur, font, fontBold)
+  if (pages.length === 0) {
+    throw new Error("Le modèle de feuille d'émargement ne contient aucune page")
   }
 
   return pdfDoc.save()

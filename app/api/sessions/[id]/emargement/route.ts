@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { generateEmargementPDF } from '@/lib/generateEmargement'
 import { formatModuleDuree, formatSessionHoraire } from '@/lib/moduleUtils'
+import { INSCRIPTION_STATUTS_OCCUPANTS } from '@/lib/sessionConstants'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
+
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 export async function GET(
   request: NextRequest,
@@ -46,11 +50,17 @@ export async function GET(
     }
 
     const stagiaires = (session.inscriptions || [])
-      .map((inscription: { stagiaires?: { nom: string; prenom: string } }) => ({
-        nom: inscription.stagiaires?.nom || '',
-        prenom: inscription.stagiaires?.prenom || '',
+      .filter(
+        (inscription: { statut?: string | null }) =>
+          !inscription.statut ||
+          INSCRIPTION_STATUTS_OCCUPANTS.includes(
+            inscription.statut as (typeof INSCRIPTION_STATUTS_OCCUPANTS)[number]
+          )
+      )
+      .map((inscription: { stagiaires?: { nom?: string; prenom?: string } | null }) => ({
+        nom: inscription.stagiaires?.nom?.trim() || 'Nom non renseigné',
+        prenom: inscription.stagiaires?.prenom?.trim() || '',
       }))
-      .filter((s: { nom: string }) => s.nom)
       .sort((a: { nom: string }, b: { nom: string }) => a.nom.localeCompare(b.nom, 'fr'))
 
     const pdfBytes = await generateEmargementPDF({
@@ -72,6 +82,8 @@ export async function GET(
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="emargement-${session.modules?.code || 'session'}-${format(new Date(session.date), 'yyyy-MM-dd')}.pdf"`,
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        Pragma: 'no-cache',
       },
     })
   } catch (error) {
