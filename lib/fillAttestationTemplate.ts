@@ -94,7 +94,20 @@ export async function fillAttestationTemplate(
   drawField(page, data.adresse, positions.adresse, bodyFont, titleFont)
   drawField(page, data.client, positions.client, bodyFont, titleFont)
   if (formateurName) {
-    drawField(page, formateurName, positions.formateur, bodyFont, titleFont)
+    // Keep the full name on the template's line between "M." and the comma.
+    const position = positions.formateur
+    const formateurFont = position.bold ? titleFont : bodyFont
+    const baseSize = position.fontSize ?? 12
+    const textWidth = formateurFont.widthOfTextAtSize(formateurName, baseSize)
+    const fittedSize = position.maxWidth && textWidth > position.maxWidth
+      ? baseSize * position.maxWidth / textWidth
+      : baseSize
+    drawPdfTextSafely(page, formateurName, {
+      x: position.x,
+      y: toPdfY(position.y, baseSize),
+      size: fittedSize,
+      font: formateurFont,
+    })
   }
   const stagiaireFonction = getAttestationOptionalText(data.stagiaireFonction)
   if (stagiaireFonction) {
