@@ -75,11 +75,10 @@ export default function Navigation() {
             <button
               type="button"
               onClick={handleLogout}
-              disabled={loggingOut}
+              disabled={loggingOut} aria-label="D&#233;connexion" title="D&#233;connexion"
               className="flex items-center gap-2 px-3 py-2 rounded-lg text-ringenwald-red hover:bg-ringenwald-red/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ringenwald-red disabled:opacity-50 disabled:cursor-wait"
             >
               <LogOut size={20} aria-hidden="true" />
-              <span>{loggingOut ? 'D�connexion...' : 'D�connexion'}</span>
             </button>
           </div>
         </div>
