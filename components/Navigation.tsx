@@ -1,12 +1,29 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, BookOpen, Calendar, MessageSquareText } from 'lucide-react'
+import { LayoutDashboard, Users, BookOpen, Calendar, MessageSquareText, LogOut } from 'lucide-react'
+import { useToast } from '@/contexts/ToastContext'
 import clsx from 'clsx'
 
 export default function Navigation() {
   const pathname = usePathname()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const { showToast } = useToast()
+
+  const handleLogout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' })
+      if (!response.ok) throw new Error('Logout failed')
+      window.location.replace('/login')
+    } catch {
+      showToast('Impossible de vous d�connecter. R�essayez.', 'error')
+      setLoggingOut(false)
+    }
+  }
 
   const links = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -19,7 +36,7 @@ export default function Navigation() {
   return (
     <nav className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-24">
+        <div className="flex flex-wrap items-center justify-between min-h-[6rem] gap-3 py-2">
           <div className="flex items-center">
             <Link href="/dashboard" className="flex items-center h-20 hover:opacity-90 transition-opacity">
               <img
@@ -31,7 +48,7 @@ export default function Navigation() {
               />
             </Link>
           </div>
-          <div className="flex space-x-1">
+          <div className="flex flex-wrap items-center gap-1">
             {links.map((link) => {
               const Icon = link.icon
               const isActive = pathname === link.href || 
@@ -55,6 +72,15 @@ export default function Navigation() {
                 </Link>
               )
             })}
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-ringenwald-red hover:bg-ringenwald-red/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ringenwald-red disabled:opacity-50 disabled:cursor-wait"
+            >
+              <LogOut size={20} aria-hidden="true" />
+              <span>{loggingOut ? 'D�connexion...' : 'D�connexion'}</span>
+            </button>
           </div>
         </div>
       </div>
